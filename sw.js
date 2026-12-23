@@ -1,4 +1,5 @@
-const CACHE_NAME = 'observaciones-pwa-v1';
+const SW_VERSION = 'v1.0.1';
+const CACHE_NAME = `observaciones-pwa-${SW_VERSION}`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -28,6 +29,17 @@ self.addEventListener('activate', (event) => {
     )
   );
   self.clients.claim();
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'GET_VERSION') {
+    const port = event.ports && event.ports[0];
+    if (port) {
+      port.postMessage({ version: SW_VERSION });
+    } else if (event.source) {
+      event.source.postMessage({ type: 'SW_VERSION', version: SW_VERSION });
+    }
+  }
 });
 
 self.addEventListener('fetch', (event) => {
