@@ -283,14 +283,79 @@
     #imprimible p.texto{font-size:12.5pt; line-height:1.65; text-align:justify; margin:0; white-space:pre-line}
   }
   .hoja .texto{white-space:pre-line}
+
+  /* ---------- Login, curso y administración ---------- */
+  .auth-overlay{
+    position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+    padding:1rem; background:rgba(14,21,28,.72); backdrop-filter:blur(4px);
+  }
+  .auth-overlay[hidden]{display:none}
+  .auth-card{width:100%; max-width:400px; padding:1.5rem}
+  .auth-card h2{font-family:Georgia,serif; margin:0 0 .35rem; font-size:1.45rem}
+  .auth-card .hint{color:var(--muted); font-size:.9rem; margin:0 0 1.1rem}
+  .auth-form{display:grid; gap:.85rem}
+  .auth-error{color:var(--danger); font-size:.9rem; font-weight:700; min-height:1.25rem; margin:0}
+
+  .topbar-sesion{
+    display:flex; align-items:center; gap:.75rem; flex-wrap:wrap;
+    margin-bottom:1rem; padding:.65rem .9rem;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow);
+  }
+  .topbar-sesion .curso-wrap{display:flex; align-items:center; gap:.5rem; font-weight:700; font-size:.92rem}
+  .topbar-sesion select{width:auto; min-height:2.3rem; padding:.3rem .6rem}
+  .topbar-sesion .sesion-info{margin-left:auto; display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; font-size:.9rem}
+  .sesion-badge{
+    background:var(--accent-soft); color:var(--accent-strong); font-weight:700;
+    padding:.22rem .65rem; border-radius:99px;
+  }
+
+  .admin-panel{padding:1.1rem 1.2rem 1.25rem; margin-bottom:1.25rem}
+  .admin-panel h2{font-family:Georgia,serif; font-size:1.25rem; margin:0 0 .35rem}
+  .admin-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.75rem; margin-bottom:.85rem}
+  .admin-acciones{display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1rem}
+  .admin-lista{display:grid; gap:.55rem}
+  .admin-user-row{
+    display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; justify-content:space-between;
+    padding:.65rem .85rem; border:1px solid var(--line); border-radius:10px; background:var(--panel-2);
+  }
+  .admin-user-meta{font-size:.86rem; color:var(--muted)}
 </style>
 </head>
 <body>
+<div class="auth-overlay" id="auth-overlay">
+  <div class="card auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-titulo">
+    <h2 id="auth-titulo">Iniciar sesión</h2>
+    <p class="hint">Accede con tu usuario y contraseña para guardar y sincronizar las observaciones por curso.</p>
+    <form class="auth-form" id="form-login">
+      <label class="campo">Usuario
+        <input type="text" id="login-usuario" autocomplete="username" required placeholder="Ej.: admin">
+      </label>
+      <label class="campo">Contraseña
+        <input type="password" id="login-pass" autocomplete="current-password" required placeholder="••••••••">
+      </label>
+      <p class="auth-error" id="login-error" role="alert"></p>
+      <button type="submit" class="btn principal" id="btn-login">Entrar</button>
+    </form>
+  </div>
+</div>
+
 <div class="wrap">
   <header class="intro">
     <h1>Generador de observaciones</h1>
     <p>Importa tu clase desde JSON o Excel y genera los comentarios de todo el alumnado, o trabaja con un solo alumno/a: elige un nivel en cada sección que quieras incluir —o déjala fuera con «No incluir»— y descarga la observación en PDF.</p>
   </header>
+
+  <div class="topbar-sesion" id="topbar-sesion">
+    <label class="curso-wrap">Curso:
+      <select id="fb-curso" aria-label="Curso académico"></select>
+    </label>
+    <div class="sesion-info">
+      <span class="sesion-badge" id="sesion-usuario">Sin sesión</span>
+      <button type="button" class="btn small" id="btn-admin-usuarios" hidden>Usuarios</button>
+      <button type="button" class="btn small" id="btn-cerrar-sesion">Cerrar sesión</button>
+    </div>
+  </div>
 
   <nav class="pantallas-nav" role="tablist" aria-label="Pantallas de la aplicación">
     <button type="button" class="pantalla-tab" id="tab-datos" role="tab" aria-selected="true" aria-controls="pantalla-datos">Datos</button>
@@ -298,6 +363,45 @@
   </nav>
 
   <div id="pantalla-datos" class="pantalla" role="tabpanel" aria-labelledby="tab-datos">
+  <section class="card admin-panel" id="panel-admin" aria-labelledby="admin-titulo" hidden>
+    <div class="clase-cab">
+      <h2 id="admin-titulo">Administración de usuarios</h2>
+      <button type="button" class="btn small" id="btn-cerrar-admin" style="margin-left:auto">Cerrar</button>
+    </div>
+    <p class="hint">Crea nuevos usuarios, edita sus datos, cambia contraseñas o desactiva cuentas. (Solo visible para <b>admin</b>).</p>
+    <form id="form-admin-usuario">
+      <div class="admin-grid">
+        <label class="campo">Usuario (sin espacios)
+          <input type="text" id="adm-usuario" autocomplete="off" required placeholder="Ej.: mgomez">
+        </label>
+        <label class="campo">Nombre completo
+          <input type="text" id="adm-nombre" autocomplete="off" placeholder="Ej.: María Gómez">
+        </label>
+        <label class="campo">Rol
+          <select id="adm-rol">
+            <option value="docente">Docente</option>
+            <option value="admin">Administrador/a</option>
+          </select>
+        </label>
+        <label class="campo">Contraseña <span id="adm-pass-hint">(obligatoria)</span>
+          <input type="password" id="adm-pass" autocomplete="new-password" placeholder="Nueva contraseña">
+        </label>
+        <label class="campo">Estado
+          <select id="adm-activo">
+            <option value="1">Activo</option>
+            <option value="0">Desactivado</option>
+          </select>
+        </label>
+      </div>
+      <div class="admin-acciones">
+        <button type="submit" class="btn principal small" id="btn-adm-guardar">Guardar usuario</button>
+        <button type="button" class="btn small" id="btn-adm-cancelar" hidden>Cancelar edición</button>
+      </div>
+      <p class="estado-import" id="adm-estado" role="status" aria-live="polite"></p>
+    </form>
+    <div class="admin-lista" id="adm-lista-usuarios"></div>
+  </section>
+
   <section class="card clase-panel" aria-labelledby="clase-titulo">
     <div class="clase-cab">
       <h2 id="clase-titulo">Clase completa</h2>
@@ -865,6 +969,9 @@ function guardarEstado() {
   try {
     localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(estadoClase));
   } catch (e) { /* almacenamiento no disponible: se sigue trabajando en memoria */ }
+  if (window.fbObservaciones && window.fbObservaciones.guardarEstadoRemoto) {
+    window.fbObservaciones.guardarEstadoRemoto(estadoClase);
+  }
 }
 
 function cargarEstado() {
@@ -1909,6 +2016,312 @@ if (estadoClase.alumnos.length) {
   avisarImport("Se ha recuperado la clase guardada en este navegador: " +
     estadoClase.alumnos.length + " alumnos/as" +
     (estadoClase.clase ? " de " + estadoClase.clase : "") + ".", "ok");
+}
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getDatabase, ref, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAsJ3PnUTp7SOizYQgoKbnMBJoaRKNIbMM",
+  authDomain: "tecdea.firebaseapp.com",
+  databaseURL: "https://tecdea-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "tecdea",
+  storageBucket: "tecdea.firebasestorage.app",
+  messagingSenderId: "53877853663",
+  appId: "1:53877853663:web:fb361b3fed19522a13886a"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const RAIZ = "observaciones";
+const SESION_KEY = "obs_fb_sesion_v1";
+
+function cursoActualPorFecha() {
+  const hoy = new Date();
+  const anio = hoy.getFullYear();
+  const mes = hoy.getMonth(); // 0-indexed: 8 = septiembre
+  const inicio = mes >= 8 ? anio : anio - 1;
+  return inicio + "-" + (inicio + 1);
+}
+
+function poblarCursos() {
+  const sel = document.getElementById("fb-curso");
+  const actual = cursoActualPorFecha();
+  const inicioActual = parseInt(actual.split("-")[0], 10);
+  sel.innerHTML = "";
+  for (let a = inicioActual - 2; a <= inicioActual + 1; a++) {
+    const val = a + "-" + (a + 1);
+    const opt = document.createElement("option");
+    opt.value = val;
+    opt.textContent = val;
+    if (val === actual) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
+poblarCursos();
+
+async function hashPass(texto) {
+  const buf = new TextEncoder().encode(String(texto));
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function limpiarUsuario(u) {
+  return String(u || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+}
+
+let sesion = null; // { usuario, nombre, rol }
+let timerGuardado = null;
+let editandoUsuario = null;
+
+async function asegurarAdminInicial() {
+  const adminRef = ref(db, `${RAIZ}/usuarios/admin`);
+  const snap = await get(adminRef);
+  if (!snap.exists()) {
+    const passHash = await hashPass("admin");
+    await set(adminRef, {
+      usuario: "admin",
+      nombre: "Administrador",
+      rol: "admin",
+      activo: true,
+      passHash
+    });
+  }
+}
+
+function aplicarEstadoRemotoEnUI(datos) {
+  const vacio = { clase: "", materia: "", evaluacion: "", activoId: null, alumnos: [] };
+  const d = datos && Array.isArray(datos.alumnos) ? datos : vacio;
+  try {
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(d));
+  } catch (e) {}
+  estadoClase.clase = String(d.clase || "");
+  estadoClase.materia = String(d.materia || "");
+  estadoClase.evaluacion = String(d.evaluacion || "");
+  estadoClase.activoId = d.activoId || null;
+  estadoClase.alumnos = d.alumnos.map(al => ({
+    id: String(al.id || nuevoId()),
+    nombre: String(al.nombre || ""),
+    clase: String(al.clase || ""),
+    nota: String(al.nota == null ? "" : al.nota),
+    terminado: !!al.terminado,
+    niveles: sanearNiveles(al.niveles),
+    textoExtra: String(al.textoExtra || "")
+  }));
+  $("imp-clase").value = estadoClase.clase;
+  $("f-materia").value = estadoClase.materia;
+  $("f-evaluacion").value = estadoClase.evaluacion;
+  const activo = alumnoActivo();
+  if (activo) poblarEditor(activo);
+  else {
+    estadoClase.activoId = null;
+    $("f-nombre").value = "";
+    $("f-grupo").value = "";
+    $("f-nota").value = "";
+  }
+  actualizar();
+}
+
+async function cargarEstadoRemoto() {
+  if (!sesion) return;
+  const curso = document.getElementById("fb-curso").value;
+  const ruta = `${RAIZ}/cursos/${curso}/estado`;
+  const snap = await get(ref(db, ruta));
+  aplicarEstadoRemotoEnUI(snap.exists() ? snap.val() : null);
+  avisarImport(`Curso ${curso} cargado (${estadoClase.alumnos.length} alumnos/as).`, "ok");
+}
+
+function guardarEstadoRemoto(datos) {
+  if (!sesion) return;
+  const curso = document.getElementById("fb-curso").value;
+  const copia = JSON.parse(JSON.stringify(datos));
+  clearTimeout(timerGuardado);
+  timerGuardado = setTimeout(async () => {
+    try {
+      await set(ref(db, `${RAIZ}/cursos/${curso}/estado`), copia);
+    } catch (e) {
+      console.error("Error guardando en Firebase:", e);
+    }
+  }, 400);
+}
+
+window.fbObservaciones = {
+  guardarEstadoRemoto,
+  cargarEstadoRemoto
+};
+
+function actualizarUISesion() {
+  const overlay = document.getElementById("auth-overlay");
+  const badge = document.getElementById("sesion-usuario");
+  const btnAdmin = document.getElementById("btn-admin-usuarios");
+  const panelAdmin = document.getElementById("panel-admin");
+  if (!sesion) {
+    overlay.hidden = false;
+    badge.textContent = "Sin sesión";
+    btnAdmin.hidden = true;
+    panelAdmin.hidden = true;
+    return;
+  }
+  overlay.hidden = true;
+  badge.textContent = `${sesion.nombre || sesion.usuario} (${sesion.rol})`;
+  btnAdmin.hidden = sesion.rol !== "admin";
+  if (sesion.rol !== "admin") panelAdmin.hidden = true;
+}
+
+document.getElementById("form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = document.getElementById("login-error");
+  err.textContent = "";
+  const u = limpiarUsuario(document.getElementById("login-usuario").value);
+  const p = document.getElementById("login-pass").value;
+  if (!u || !p) { err.textContent = "Introduce usuario y contraseña."; return; }
+  try {
+    await asegurarAdminInicial();
+    const snap = await get(ref(db, `${RAIZ}/usuarios/${u}`));
+    if (!snap.exists()) { err.textContent = "Usuario o contraseña incorrectos."; return; }
+    const data = snap.val();
+    if (data.activo === false) { err.textContent = "Este usuario está desactivado."; return; }
+    const h = await hashPass(p);
+    if (h !== data.passHash) { err.textContent = "Usuario o contraseña incorrectos."; return; }
+    sesion = { usuario: u, nombre: data.nombre || u, rol: data.rol || "docente" };
+    sessionStorage.setItem(SESION_KEY, JSON.stringify(sesion));
+    document.getElementById("login-pass").value = "";
+    actualizarUISesion();
+    await cargarEstadoRemoto();
+  } catch (ex) {
+    err.textContent = "No se pudo conectar con Firebase: " + (ex && (ex.code || ex.message) ? (ex.code || ex.message) : ex);
+    console.error(ex);
+  }
+});
+
+document.getElementById("btn-cerrar-sesion").addEventListener("click", () => {
+  sesion = null;
+  sessionStorage.removeItem(SESION_KEY);
+  actualizarUISesion();
+});
+
+document.getElementById("fb-curso").addEventListener("change", () => {
+  cargarEstadoRemoto();
+});
+
+/* ---------- Administración de usuarios (solo admin) ---------- */
+async function cargarListaUsuarios() {
+  const lista = document.getElementById("adm-lista-usuarios");
+  lista.innerHTML = "";
+  const snap = await get(ref(db, `${RAIZ}/usuarios`));
+  if (!snap.exists()) return;
+  const usuarios = snap.val();
+  Object.keys(usuarios).sort().forEach((k) => {
+    const u = usuarios[k];
+    const row = document.createElement("div");
+    row.className = "admin-user-row";
+    const info = document.createElement("div");
+    info.innerHTML = `<strong>${u.usuario}</strong> — ${u.nombre || ""} <span class="admin-user-meta">(${u.rol || "docente"} · ${u.activo === false ? "Desactivado" : "Activo"})</span>`;
+    const acc = document.createElement("div");
+    acc.className = "admin-acciones";
+    acc.style.marginBottom = "0";
+
+    const btnEdit = document.createElement("button");
+    btnEdit.type = "button";
+    btnEdit.className = "btn small";
+    btnEdit.textContent = "Editar";
+    btnEdit.addEventListener("click", () => {
+      editandoUsuario = u.usuario;
+      document.getElementById("adm-usuario").value = u.usuario;
+      document.getElementById("adm-usuario").disabled = true;
+      document.getElementById("adm-nombre").value = u.nombre || "";
+      document.getElementById("adm-rol").value = u.rol || "docente";
+      document.getElementById("adm-activo").value = u.activo === false ? "0" : "1";
+      document.getElementById("adm-pass").value = "";
+      document.getElementById("adm-pass-hint").textContent = "(dejar vacía para mantener)";
+      document.getElementById("btn-adm-cancelar").hidden = false;
+    });
+    acc.appendChild(btnEdit);
+
+    if (u.usuario !== "admin") {
+      const btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn small peligro";
+      btnDel.textContent = "Eliminar";
+      btnDel.addEventListener("click", async () => {
+        await remove(ref(db, `${RAIZ}/usuarios/${u.usuario}`));
+        await cargarListaUsuarios();
+      });
+      acc.appendChild(btnDel);
+    }
+
+    row.appendChild(info);
+    row.appendChild(acc);
+    lista.appendChild(row);
+  });
+}
+
+function resetFormAdmin() {
+  editandoUsuario = null;
+  document.getElementById("form-admin-usuario").reset();
+  document.getElementById("adm-usuario").disabled = false;
+  document.getElementById("adm-pass-hint").textContent = "(obligatoria)";
+  document.getElementById("btn-adm-cancelar").hidden = true;
+}
+
+document.getElementById("btn-admin-usuarios").addEventListener("click", async () => {
+  const panel = document.getElementById("panel-admin");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) {
+    resetFormAdmin();
+    await cargarListaUsuarios();
+  }
+});
+
+document.getElementById("btn-cerrar-admin").addEventListener("click", () => {
+  document.getElementById("panel-admin").hidden = true;
+});
+
+document.getElementById("btn-adm-cancelar").addEventListener("click", resetFormAdmin);
+
+document.getElementById("form-admin-usuario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const est = document.getElementById("adm-estado");
+  est.textContent = "";
+  const u = editandoUsuario || limpiarUsuario(document.getElementById("adm-usuario").value);
+  const nombre = document.getElementById("adm-nombre").value.trim() || u;
+  const rol = document.getElementById("adm-rol").value;
+  const activo = document.getElementById("adm-activo").value === "1";
+  const pass = document.getElementById("adm-pass").value;
+
+  if (!u) { est.textContent = "Nombre de usuario no válido."; return; }
+  if (!editandoUsuario && !pass) { est.textContent = "La contraseña es obligatoria para nuevos usuarios."; return; }
+
+  const payload = { usuario: u, nombre, rol, activo };
+  if (pass) payload.passHash = await hashPass(pass);
+
+  if (editandoUsuario) {
+    await update(ref(db, `${RAIZ}/usuarios/${u}`), payload);
+    est.textContent = `Usuario ${u} actualizado.`;
+  } else {
+    const existe = await get(ref(db, `${RAIZ}/usuarios/${u}`));
+    if (existe.exists()) { est.textContent = "Ese usuario ya existe."; return; }
+    await set(ref(db, `${RAIZ}/usuarios/${u}`), payload);
+    est.textContent = `Usuario ${u} creado.`;
+  }
+  resetFormAdmin();
+  await cargarListaUsuarios();
+});
+
+// Restaurar sesión si existe en sessionStorage
+try {
+  const guardada = sessionStorage.getItem(SESION_KEY);
+  if (guardada) {
+    sesion = JSON.parse(guardada);
+    actualizarUISesion();
+    cargarEstadoRemoto();
+  } else {
+    actualizarUISesion();
+  }
+} catch (e) {
+  actualizarUISesion();
 }
 </script>
 </body>
