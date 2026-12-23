@@ -2140,7 +2140,6 @@ function aplicarEstadoRemotoEnUI(datos) {
 }
 
 async function cargarEstadoRemoto() {
-  if (!sesion) return;
   const curso = document.getElementById("fb-curso").value;
   const ruta = `${RAIZ}/cursos/${curso}/estado`;
   const snap = await get(ref(db, ruta));
@@ -2148,19 +2147,41 @@ async function cargarEstadoRemoto() {
   avisarImport(`Curso ${curso} cargado (${estadoClase.alumnos.length} alumnos/as).`, "ok");
 }
 
+let pendienteGuardado = null;
+
+async function ejecutarGuardadoRemoto(curso, copia) {
+  try {
+    await set(ref(db, `${RAIZ}/cursos/${curso}/estado`), copia);
+  } catch (e) {
+    console.error("Error guardando en Firebase:", e);
+  }
+}
+
 function guardarEstadoRemoto(datos) {
   if (!sesion) return;
   const curso = document.getElementById("fb-curso").value;
   const copia = JSON.parse(JSON.stringify(datos));
+  pendienteGuardado = { curso, copia };
   clearTimeout(timerGuardado);
   timerGuardado = setTimeout(async () => {
-    try {
-      await set(ref(db, `${RAIZ}/cursos/${curso}/estado`), copia);
-    } catch (e) {
-      console.error("Error guardando en Firebase:", e);
-    }
+    const tarea = pendienteGuardado;
+    pendienteGuardado = null;
+    if (tarea) await ejecutarGuardadoRemoto(tarea.curso, tarea.copia);
   }, 400);
 }
+
+function flushGuardadoRemoto() {
+  if (!sesion || !pendienteGuardado) return;
+  clearTimeout(timerGuardado);
+  const tarea = pendienteGuardado;
+  pendienteGuardado = null;
+  ejecutarGuardadoRemoto(tarea.curso, tarea.copia);
+}
+
+window.addEventListener("pagehide", flushGuardadoRemoto);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushGuardadoRemoto();
+});
 
 window.fbObservaciones = {
   guardarEstadoRemoto,
@@ -2325,19 +2346,17 @@ document.getElementById("form-admin-usuario").addEventListener("submit", async (
   await cargarListaUsuarios();
 });
 
-// Restaurar sesión si existe en sessionStorage
+// Restaurar sesión si existe en sessionStorage y cargar siempre datos de Firebase al arrancar
 try {
   const guardada = sessionStorage.getItem(SESION_KEY);
   if (guardada) {
     sesion = JSON.parse(guardada);
-    actualizarUISesion();
-    cargarEstadoRemoto();
-  } else {
-    actualizarUISesion();
   }
 } catch (e) {
-  actualizarUISesion();
+  sesion = null;
 }
+actualizarUISesion();
+cargarEstadoRemoto().catch((e) => console.error("Error cargando estado inicial de Firebase:", e));
 </script>
 <script>
 if ('serviceWorker' in navigator) {
