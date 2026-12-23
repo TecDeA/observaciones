@@ -1,0 +1,1915 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Generador de observaciones</title>
+<style>
+  :root{
+    --bg:#e9eff3; --panel:#ffffff; --panel-2:#f4f8fa; --ink:#16232e; --muted:#5b6d7a;
+    --line:#cfdde6; --accent:#0e6b6e; --accent-strong:#0a5254; --accent-soft:#e0f0ef;
+    --amber:#b97a12; --amber-soft:#fbf0da; --paper:#ffffff; --paper-ink:#1c2733;
+    --danger:#b3372f; --shadow:0 10px 30px rgba(18,42,56,.10);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e151c; --panel:#16212b; --panel-2:#1b2936; --ink:#e8f0f5; --muted:#9db2c0;
+      --line:#2b3d4c; --accent:#2fb3b0; --accent-strong:#57c8c4; --accent-soft:#123a3d;
+      --amber:#e0a63e; --amber-soft:#3a2d12; --paper:#f7f5ef; --paper-ink:#1c2733;
+      --danger:#e07a72; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit; color:inherit}
+  button{min-height:2.75rem; cursor:pointer}
+  :focus-visible{outline:3px solid var(--amber); outline-offset:2px; border-radius:6px}
+
+  .wrap{max-width:1240px; margin:0 auto; padding:1.25rem 1rem 3rem}
+  header.intro{max-width:760px; margin:.5rem 0 1.2rem}
+  header.intro h1{
+    font-family:Georgia,"Times New Roman",serif; font-weight:600;
+    font-size:clamp(1.7rem,4.5vw,2.5rem); line-height:1.15; margin:0 0 .5rem;
+  }
+  header.intro p{margin:0; color:var(--muted); font-size:1.02rem}
+
+  .pantallas-nav{
+    display:inline-flex; gap:.45rem; padding:.35rem; margin-bottom:1.25rem;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow);
+  }
+  .pantalla-tab{
+    border:0; background:transparent; color:var(--muted); font-weight:700;
+    padding:.55rem 1.15rem; border-radius:9px; min-height:2.5rem;
+    transition:background .15s ease, color .15s ease;
+  }
+  .pantalla-tab:hover{color:var(--ink); background:var(--panel-2)}
+  .pantalla-tab[aria-selected="true"]{
+    background:var(--accent); color:#fff;
+  }
+  .pantalla[hidden]{display:none}
+
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:1.5rem; align-items:start}
+  @media (max-width:960px){ .layout{grid-template-columns:minmax(0,1fr)} }
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow)}
+  .datos{padding:1.1rem 1.2rem 1.25rem; margin-bottom:1.25rem}
+  .datos h2,.secciones-titulo{font-family:Georgia,serif; font-size:1.25rem; margin:0 0 .35rem; font-weight:600}
+  .datos .hint{color:var(--muted); font-size:.92rem; margin:0 0 1rem}
+  .campos{display:grid; grid-template-columns:2fr 1fr; gap:.9rem}
+  .campos .ancho{grid-column:1/-1}
+  @media (max-width:560px){ .campos{grid-template-columns:1fr} }
+  label.campo{display:flex; flex-direction:column; gap:.3rem; font-size:.9rem; font-weight:600}
+  label.campo span{color:var(--muted); font-weight:400}
+  input[type="text"],select{
+    min-height:2.75rem; padding:.55rem .75rem; border:1px solid var(--line);
+    border-radius:10px; background:var(--panel-2); width:100%;
+  }
+  input[type="text"]::placeholder{color:var(--muted); opacity:.75}
+
+  .progreso{
+    display:flex; align-items:center; gap:1rem; flex-wrap:wrap;
+    padding:.9rem 1.2rem; margin-bottom:1.25rem;
+  }
+  .progreso .cifra{font-weight:700; white-space:nowrap}
+  .progreso .cifra b{color:var(--accent-strong); font-size:1.15rem}
+  .barra{flex:1 1 160px; height:10px; border-radius:99px; background:var(--panel-2); border:1px solid var(--line); overflow:hidden}
+  .barra i{display:block; height:100%; width:0; background:var(--accent); border-radius:99px; transition:width .3s ease}
+  .progreso .nota{color:var(--muted); font-size:.9rem}
+
+  fieldset.seccion{
+    border:1px solid var(--line); background:var(--panel); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:0; margin:0 0 .85rem; min-width:0;
+    overflow:hidden;
+  }
+  fieldset.seccion legend{display:block; width:100%; padding:0; margin:0}
+  .sec-toggle{
+    width:100%; display:flex; align-items:center; gap:.7rem; flex-wrap:wrap;
+    padding:.95rem 1.2rem; border:0; background:transparent; text-align:left;
+    cursor:pointer; min-height:3.2rem;
+  }
+  .sec-toggle:hover{background:var(--panel-2)}
+  .sec-chevron{
+    font-size:.95rem; color:var(--muted); transition:transform .2s ease;
+    flex:none; margin-left:.25rem;
+  }
+  fieldset.seccion.abierta .sec-chevron{transform:rotate(180deg); color:var(--accent-strong)}
+  .sec-num{
+    font-family:Georgia,serif; font-size:1.05rem; font-weight:700; color:#fff;
+    background:var(--accent); border-radius:8px; padding:.12rem .55rem; flex:none;
+    align-self:center;
+  }
+  .sec-titulo{font-family:Georgia,serif; font-size:1.12rem; font-weight:600}
+  .sec-estado{
+    margin-left:auto; font-size:.82rem; font-weight:700; padding:.18rem .6rem;
+    border-radius:99px; background:var(--panel-2); color:var(--muted); border:1px solid var(--line);
+    white-space:nowrap; align-self:center;
+  }
+  .sec-estado.activa{background:var(--accent-soft); color:var(--accent-strong); border-color:transparent}
+  .opciones{display:grid; gap:.55rem; clear:both; padding:0 1.2rem 1.2rem}
+  .opciones[hidden]{display:none}
+  label.opcion{
+    display:flex; gap:.75rem; align-items:flex-start; padding:.75rem .9rem;
+    border:1.5px solid var(--line); border-radius:11px; cursor:pointer; background:var(--panel);
+    transition:border-color .15s ease, background .15s ease; min-height:2.75rem;
+  }
+  label.opcion:hover{border-color:var(--accent)}
+  label.opcion input{width:1.25rem; height:1.25rem; margin:.15rem 0 0; flex:none; accent-color:var(--accent)}
+  label.opcion .nivel{
+    flex:none; font-size:.78rem; font-weight:800; letter-spacing:.02em;
+    color:var(--accent-strong); background:var(--accent-soft);
+    border-radius:6px; padding:.14rem .45rem; margin-top:.1rem; white-space:nowrap;
+  }
+  label.opcion .frase{font-size:.98rem}
+  label.opcion:has(input:checked){border-color:var(--accent); background:var(--accent-soft)}
+  label.opcion.ninguna{border-style:dashed; color:var(--muted)}
+  label.opcion.ninguna .nivel{color:var(--muted); background:var(--panel-2)}
+  label.opcion.ninguna:has(input:checked){background:var(--panel-2); border-color:var(--muted)}
+
+  /* ---------- Clase completa ---------- */
+  .clase-panel{padding:1.1rem 1.2rem 1.25rem; margin-bottom:1.25rem}
+  .clase-panel h2{font-family:Georgia,serif; font-size:1.25rem; margin:0; font-weight:600}
+  .clase-cab{display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; margin-bottom:.35rem}
+  .clase-cab .guardado{
+    margin-left:auto; font-size:.82rem; font-weight:700; color:var(--accent-strong);
+    background:var(--accent-soft); border-radius:99px; padding:.2rem .65rem; white-space:nowrap;
+  }
+  .clase-panel .hint{color:var(--muted); font-size:.92rem; margin:0 0 1rem; max-width:820px}
+  .import-grid{display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:.9rem; margin-bottom:1rem}
+  @media (max-width:820px){ .import-grid{grid-template-columns:1fr} }
+  input[type="file"]{
+    min-height:2.75rem; padding:.45rem .6rem; border:1px dashed var(--line);
+    border-radius:10px; background:var(--panel-2); width:100%; font-size:.92rem;
+  }
+  input[type="file"]::file-selector-button{
+    font:inherit; font-weight:700; border:1.5px solid var(--line); background:var(--panel);
+    border-radius:8px; padding:.35rem .7rem; margin-right:.6rem; cursor:pointer; color:var(--ink);
+  }
+  textarea{
+    width:100%; padding:.6rem .75rem; border:1px solid var(--line); border-radius:10px;
+    background:var(--panel-2); font:inherit; resize:vertical;
+  }
+  .import-alt{display:grid; grid-template-columns:1fr 1fr 1fr; gap:.9rem; align-items:start; margin-bottom:.4rem}
+  @media (max-width:960px){ .import-alt{grid-template-columns:1fr} }
+  .import-alt details{border:1px solid var(--line); border-radius:11px; padding:.7rem .9rem; background:var(--panel-2)}
+  .import-alt summary{font-weight:700; cursor:pointer; min-height:1.6rem}
+  .import-alt details p{color:var(--muted); font-size:.9rem; margin:.6rem 0}
+  .import-alt pre{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:.7rem; font-size:.82rem; white-space:pre-wrap; overflow-wrap:anywhere; margin:.6rem 0; line-height:1.45;
+  }
+  .manual{display:flex; flex-direction:column; gap:.5rem}
+  .manual .fila{display:flex; gap:.5rem}
+  .manual .fila input{flex:1; min-width:0}
+  .btn.small{min-height:2.5rem; padding:.45rem .8rem; font-size:.92rem}
+  .btn.peligro{color:var(--danger)}
+  .btn.armado{background:var(--danger); border-color:var(--danger); color:#fff}
+  .estado-import{min-height:1.5rem; margin:.5rem 0 0; font-size:.94rem; color:var(--muted)}
+  .estado-import.ok{color:var(--accent-strong); font-weight:700}
+  .estado-import.error{color:var(--danger); font-weight:700}
+  .resumen-clase{font-weight:700; margin:1rem 0 .4rem}
+  .resumen-clase span{color:var(--muted); font-weight:400}
+  .lista-vacia{
+    border:1.5px dashed var(--line); border-radius:11px; padding:1rem; color:var(--muted);
+    text-align:center; margin:.6rem 0 1rem;
+  }
+  .alumno-row{
+    display:grid; grid-template-columns:minmax(190px,1.5fr) 118px auto; gap:.6rem 1rem;
+    align-items:center; padding:.75rem .8rem; border:1px solid var(--line);
+    border-radius:11px; margin-bottom:.55rem; background:var(--panel);
+  }
+  .alumno-row.activa{border-color:var(--accent); background:var(--accent-soft)}
+  @media (max-width:760px){
+    .alumno-row{grid-template-columns:minmax(0,1fr) 104px}
+    .alumno-row .alumno-acciones{grid-column:1/-1}
+  }
+  .alumno-main{min-width:0}
+  .alumno-nombre{font-weight:700; overflow-wrap:anywhere}
+  .alumno-meta{color:var(--muted); font-size:.88rem; display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin-top:.15rem}
+  .pill{font-size:.78rem; font-weight:800; border-radius:99px; padding:.12rem .55rem; white-space:nowrap;
+    background:var(--panel-2); color:var(--muted); border:1px solid var(--line)}
+  .pill.con{background:var(--amber-soft); color:var(--amber); border-color:transparent}
+  .pill.fin{background:var(--accent); color:#fff; border-color:transparent}
+  .alumno-nota{display:flex; flex-direction:column; gap:.2rem; font-size:.82rem; font-weight:700; color:var(--muted)}
+  .alumno-nota input{
+    min-height:2.5rem; padding:.4rem .6rem; border:1px solid var(--line);
+    border-radius:9px; background:var(--panel-2); width:100%;
+  }
+  .alumno-acciones{display:flex; gap:.45rem; flex-wrap:wrap; justify-content:flex-end}
+  @media (max-width:760px){ .alumno-acciones{justify-content:flex-start} }
+  .alumno-comentario{grid-column:1/-1}
+  .alumno-comentario summary{cursor:pointer; font-size:.9rem; font-weight:700; color:var(--accent-strong)}
+  .alumno-comentario p{margin:.5rem 0 0; font-family:Georgia,serif; line-height:1.6; white-space:pre-line}
+  .acciones-clase{display:flex; gap:.55rem; flex-wrap:wrap; margin-top:1rem}
+  .nota-guardado{color:var(--muted); font-size:.88rem; margin:.8rem 0 0; max-width:860px}
+  .editando{
+    display:flex; gap:.7rem; align-items:center; flex-wrap:wrap;
+    background:var(--accent-soft); color:var(--accent-strong); font-weight:700;
+    border-radius:10px; padding:.55rem .8rem; margin:0 0 1rem; font-size:.94rem;
+  }
+  .editando[hidden]{display:none}
+  .editando button{
+    margin-left:auto; min-height:2.2rem; border:1.5px solid currentColor; background:transparent;
+    border-radius:8px; padding:.25rem .65rem; font-weight:700; color:inherit;
+  }
+
+  aside.vista{position:sticky; top:1rem}
+  @media (max-width:960px){ aside.vista{position:static} }
+  .vista h2{font-family:Georgia,serif; font-size:1.25rem; margin:0 0 .8rem; font-weight:600}
+  .hoja{
+    background:var(--paper); color:var(--paper-ink); border-radius:6px;
+    box-shadow:var(--shadow); padding:1.6rem 1.5rem 1.8rem; border:1px solid var(--line);
+    font-family:Georgia,"Times New Roman",serif;
+  }
+  .hoja .doc-titulo{font-size:1.3rem; font-weight:700; margin:0 0 .2rem; line-height:1.25}
+  .hoja .doc-sub{color:#5b6d7a; font-size:.92rem; margin:0 0 1rem; font-family:"Segoe UI",system-ui,sans-serif}
+  .hoja dl{margin:0 0 1.1rem; display:grid; grid-template-columns:auto 1fr; gap:.15rem .8rem; font-size:.98rem}
+  .hoja dt{font-weight:700}
+  .hoja dd{margin:0}
+  .hoja .texto{margin:0; font-size:1.04rem; line-height:1.65; text-align:justify; hyphens:auto}
+  .hoja .vacio{color:#7a8a96; font-style:italic; text-align:left}
+  .acciones{display:grid; gap:.6rem; margin-top:1rem}
+  .btn{
+    border-radius:11px; border:1.5px solid var(--line); background:var(--panel);
+    padding:.7rem 1rem; font-weight:700; display:flex; align-items:center; justify-content:center; gap:.55rem;
+  }
+  .btn:hover{border-color:var(--accent)}
+  .btn.principal{background:var(--accent); border-color:var(--accent); color:#fff; font-size:1.05rem}
+  .btn.principal:hover{background:var(--accent-strong)}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn.limpiar{color:var(--danger)}
+  .btn svg{width:1.15rem; height:1.15rem; flex:none}
+  .estado{min-height:1.5rem; margin:.6rem 0 0; font-size:.92rem; color:var(--muted); text-align:center}
+  .estado.ok{color:var(--accent-strong); font-weight:700}
+
+  .barra-movil{
+    display:none; position:fixed; left:0; right:0; bottom:0; z-index:20;
+    background:var(--panel); border-top:1px solid var(--line);
+    padding:.6rem .8rem calc(.6rem + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    gap:.6rem; align-items:center; box-shadow:0 -6px 20px rgba(0,0,0,.12);
+  }
+  .barra-movil .cuenta{font-weight:800; color:var(--accent-strong); white-space:nowrap; font-size:.95rem}
+  .barra-movil .btn{flex:1; padding:.6rem .5rem}
+  @media (max-width:960px){
+    .barra-movil{display:flex}
+    body{padding-bottom:calc(5.2rem + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .barra i{transition:none}
+  }
+
+  /* Vista imprimible: solo la hoja */
+  #imprimible{display:none}
+  @media print{
+    body{background:#fff; padding:0}
+    .wrap,.barra-movil{display:none !important}
+    #imprimible{display:block; color:#000; font-family:Georgia,"Times New Roman",serif; padding:12mm 6mm}
+    #imprimible h1{font-size:20pt; margin:0 0 4pt}
+    #imprimible .sub{color:#444; font-family:sans-serif; font-size:10.5pt; margin:0 0 14pt}
+    #imprimible dl{display:grid; grid-template-columns:auto 1fr; gap:2pt 14pt; margin:0 0 16pt; font-size:12pt}
+    #imprimible dt{font-weight:700}
+    #imprimible dd{margin:0}
+    #imprimible p.texto{font-size:12.5pt; line-height:1.65; text-align:justify; margin:0; white-space:pre-line}
+  }
+  .hoja .texto{white-space:pre-line}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <h1>Generador de observaciones</h1>
+    <p>Importa tu clase desde JSON o Excel y genera los comentarios de todo el alumnado, o trabaja con un solo alumno/a: elige un nivel en cada sección que quieras incluir —o déjala fuera con «No incluir»— y descarga la observación en PDF.</p>
+  </header>
+
+  <nav class="pantallas-nav" role="tablist" aria-label="Pantallas de la aplicación">
+    <button type="button" class="pantalla-tab" id="tab-datos" role="tab" aria-selected="true" aria-controls="pantalla-datos">Datos</button>
+    <button type="button" class="pantalla-tab" id="tab-observaciones" role="tab" aria-selected="false" aria-controls="pantalla-observaciones">Observaciones</button>
+  </nav>
+
+  <div id="pantalla-datos" class="pantalla" role="tabpanel" aria-labelledby="tab-datos">
+  <section class="card clase-panel" aria-labelledby="clase-titulo">
+    <div class="clase-cab">
+      <h2 id="clase-titulo">Clase completa</h2>
+      <span class="guardado">Guardado en este navegador</span>
+    </div>
+    <p class="hint">Importa el listado de alumnado desde un archivo JSON, Excel (.xlsx/.xls) o CSV indicando la clase, o pega los nombres a mano. Después pulsa «Editar» en cada alumno/a para elegir sus niveles en las 13 secciones de abajo, ponle la nota y genera su comentario sin perder lo de los demás. También puedes aplicar la selección actual a toda la clase de una vez.</p>
+
+    <div class="import-grid">
+      <label class="campo">Clase / grupo
+        <input type="text" id="imp-clase" autocomplete="off" placeholder="Ej.: 2.º ESO B">
+      </label>
+      <label class="campo">Archivo del listado (JSON, Excel o CSV)
+        <input type="file" id="imp-archivo" accept=".json,.xlsx,.xls,.csv,.tsv,.txt,application/json,text/csv">
+      </label>
+      <label class="campo">Al importar
+        <select id="imp-modo">
+          <option value="anadir">Añadir a la lista actual</option>
+          <option value="sustituir">Sustituir la lista actual</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="import-alt">
+      <details>
+        <summary>Pegar el listado a mano</summary>
+        <p>Un nombre por línea. Si quieres, añade la nota tras un punto y coma: «Lucía García Pérez; 7,5».</p>
+        <textarea id="imp-texto" rows="6" placeholder="Lucía García Pérez&#10;Mario Ruiz López&#10;Sofía Martín Díaz; 8"></textarea>
+        <p><button type="button" class="btn small" id="btn-importar-texto">Importar nombres pegados</button></p>
+      </details>
+
+      <details>
+        <summary>Ejemplo de formato JSON y Excel</summary>
+        <p>En JSON vale una lista de nombres, una lista de objetos o un objeto con la clase y el alumnado:</p>
+        <pre>{
+  "clase": "2.º ESO B",
+  "alumnado": [
+    { "nombre": "Lucía García Pérez", "nota": "7,5" },
+    { "nombre": "Mario Ruiz López" },
+    "Sofía Martín Díaz"
+  ]
+}</pre>
+        <p>En Excel o CSV se detectan las columnas «Nombre» (o «Alumno/a»), «Clase»/«Grupo» y «Nota» si existen; si no hay cabecera, se toma la primera columna como nombres.</p>
+        <p><button type="button" class="btn small" id="btn-ejemplo-json">Descargar ejemplo JSON</button></p>
+      </details>
+
+      <div class="manual">
+        <label class="campo" for="nuevo-nombre">Añadir un alumno/a suelto</label>
+        <div class="fila">
+          <input type="text" id="nuevo-nombre" autocomplete="off" placeholder="Nombre y apellidos">
+          <button type="button" class="btn small" id="btn-anadir-alumno">Añadir</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="estado-import" id="estado-import" role="status" aria-live="polite"></p>
+
+    <p class="resumen-clase" id="resumen-clase"></p>
+    <div id="lista-alumnos"></div>
+
+    <div class="acciones-clase">
+      <button type="button" class="btn principal small" id="btn-pdf-clase" disabled>PDF de toda la clase</button>
+      <button type="button" class="btn small" id="btn-exportar-csv" disabled>Exportar CSV</button>
+      <button type="button" class="btn small" id="btn-exportar-json" disabled>Exportar JSON</button>
+      <button type="button" class="btn small" id="btn-aplicar-todos" disabled>Aplicar selección actual a toda la clase</button>
+      <button type="button" class="btn small" id="btn-aplicar-sin" disabled>Aplicar solo a quien no tiene comentario</button>
+      <button type="button" class="btn small" id="btn-deshacer" disabled>Deshacer</button>
+      <button type="button" class="btn small peligro" id="btn-borrar-guardados">Borrar datos guardados</button>
+    </div>
+    <p class="nota-guardado">La clase, el alumnado, los niveles, las notas y los comentarios se guardan automáticamente en este navegador y se recuperan al recargar; no se sincronizan con ningún servidor. El CSV y el JSON exportados (clase, alumno/a, nota, nivel elegido en cada sección y comentario final) están listos para importarlos en Google Sheets, y la estructura queda preparada para guardarlos allí más adelante.</p>
+  </section>
+
+      <section class="card datos" id="editor" aria-labelledby="datos-titulo">
+        <h2 id="datos-titulo">Datos para la cabecera</h2>
+        <p class="hint">Todos opcionales: solo aparecerán en el PDF los que rellenes.</p>
+        <div class="editando" id="editando" hidden>
+          <span id="editando-texto"></span>
+          <button type="button" id="btn-desvincular">Trabajar sin vincular a la clase</button>
+        </div>
+        <div class="campos">
+          <label class="campo">Nombre del alumno/a
+            <input type="text" id="f-nombre" autocomplete="off" placeholder="Ej.: Lucía García Pérez">
+          </label>
+          <label class="campo">Grupo
+            <input type="text" id="f-grupo" autocomplete="off" placeholder="Ej.: 2.º ESO B">
+          </label>
+          <label class="campo">Materia
+            <input type="text" id="f-materia" autocomplete="off" placeholder="Ej.: Tecnología">
+          </label>
+          <label class="campo">Evaluación
+            <select id="f-evaluacion">
+              <option value="">Sin indicar</option>
+              <option>Primera evaluación</option>
+              <option>Segunda evaluación</option>
+              <option>Tercera evaluación</option>
+              <option>Evaluación final</option>
+            </select>
+          </label>
+          <label class="campo">Nota <span>(opcional)</span>
+            <input type="text" id="f-nota" autocomplete="off" inputmode="decimal" placeholder="Ej.: 4,5">
+          </label>
+        </div>
+      </section>
+  </div>
+
+  <div id="pantalla-observaciones" class="pantalla" role="tabpanel" aria-labelledby="tab-observaciones" hidden>
+  <div class="layout">
+    <main>
+      <div class="card progreso" role="status" aria-live="polite">
+        <span class="cifra"><b id="cuenta">0</b> de 13 secciones incluidas</span>
+        <span class="barra" aria-hidden="true"><i id="barra-relleno"></i></span>
+        <span class="nota" id="progreso-nota">Elige al menos una frase para generar el PDF.</span>
+      </div>
+
+      <div id="secciones"></div>
+    </main>
+
+    <aside class="vista" aria-labelledby="vista-titulo">
+      <h2 id="vista-titulo">Vista previa</h2>
+      <div class="hoja" id="hoja">
+        <p class="doc-titulo">Observación del alumnado</p>
+        <p class="doc-sub" id="doc-sub" hidden></p>
+        <dl id="doc-datos" hidden></dl>
+        <p class="texto vacio" id="doc-texto">Todavía no has seleccionado ninguna frase. Elige un nivel en alguna de las secciones y el texto aparecerá aquí.</p>
+      </div>
+      <div class="acciones">
+        <button type="button" class="btn principal" id="btn-pdf" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          Generar PDF
+        </button>
+        <button type="button" class="btn" id="btn-copiar" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar texto
+        </button>
+        <button type="button" class="btn limpiar" id="btn-limpiar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          Limpiar selección
+        </button>
+      </div>
+      <p class="estado" id="estado" role="status" aria-live="polite"></p>
+    </aside>
+  </div>
+  </div>
+</div>
+
+<div class="barra-movil" id="barra-movil" hidden>
+  <span class="cuenta" id="cuenta-movil">0/13</span>
+  <button type="button" class="btn" id="btn-copiar-movil" disabled>Copiar texto</button>
+  <button type="button" class="btn principal" id="btn-pdf-movil" disabled>Generar PDF</button>
+</div>
+
+<div id="imprimible" aria-hidden="true"></div>
+
+<script>
+"use strict";
+
+/* Secciones y frases del documento «Observaciones genéricas para el alumnado» */
+var SECCIONES = [
+  { titulo: "No entrega o entrega incompleto", frases: [
+    "No ha entregado varias de las tareas y prácticas propuestas durante el trimestre, lo que ha impedido valorar la adquisición de los aprendizajes.",
+    "Entrega los trabajos de forma irregular y, en ocasiones, incompletos, por lo que no alcanza los criterios de evaluación establecidos.",
+    "Debe mejorar la planificación y entrega puntual de las actividades para poder superar la materia."
+  ]},
+  { titulo: "Trabajo en clase y constancia", frases: [
+    "Muestra escasa constancia en el trabajo diario y no aprovecha suficientemente el tiempo de clase.",
+    "Necesita trabajar con mayor regularidad y autonomía, siguiendo las indicaciones y revisando las tareas antes de entregarlas.",
+    "Su rendimiento mejora cuando trabaja de forma guiada, pero aún no mantiene ese ritmo de manera autónoma."
+  ]},
+  { titulo: "Pruebas y comprensión", frases: [
+    "No ha superado las pruebas realizadas porque presenta dificultades en la comprensión y aplicación de los contenidos trabajados.",
+    "Comete errores frecuentes en los procedimientos básicos y necesita repasar los contenidos antes de afrontar nuevas actividades.",
+    "Debe reforzar los aprendizajes no adquiridos y practicar con ejercicios similares a los trabajados en clase."
+  ]},
+  { titulo: "Actitud y participación", frases: [
+    "Su participación en clase es escasa y debe implicarse más en las actividades individuales y de grupo.",
+    "En ocasiones se distrae con facilidad, lo que repercute en la finalización y calidad de sus trabajos.",
+    "Debe mejorar la atención y el seguimiento de las explicaciones para poder avanzar en la materia."
+  ]},
+  { titulo: "Atención en clase y distracción", frases: [
+    "Se distrae con facilidad durante las explicaciones, lo que hace que pierda indicaciones importantes para realizar las actividades.",
+    "Debe mejorar la atención en clase y evitar distracciones que repercuten en la finalización y calidad de sus trabajos.",
+    "Su rendimiento mejora cuando mantiene la atención y sigue el ritmo de la clase; necesita trabajar la concentración de forma continuada.",
+    "En ocasiones interrumpe su trabajo para atender a estímulos ajenos a la tarea, por lo que no termina las actividades en el tiempo previsto.",
+    "Debe esforzarse por mantener la atención durante toda la sesión y pedir ayuda cuando no haya seguido alguna explicación."
+  ]},
+  { titulo: "Asistencia y puntualidad", frases: [
+    "Las faltas de asistencia reiteradas han dificultado el seguimiento de los contenidos y la realización de las actividades propuestas.",
+    "Debe mejorar la puntualidad y la asistencia regular para no perder el ritmo de trabajo de la materia.",
+    "Cuando asiste con regularidad, su rendimiento mejora; la continuidad es clave para que alcance los objetivos."
+  ]},
+  { titulo: "Organización y autonomía", frases: [
+    "Le cuesta organizar su trabajo y planificar los tiempos de entrega, lo que afecta al resultado final de las tareas.",
+    "Necesita revisar las instrucciones antes de empezar y comprobar el trabajo terminado antes de entregarlo.",
+    "Debe ganar autonomía en la resolución de actividades, sin depender constantemente de la ayuda del profesorado o de sus compañeros."
+  ]},
+  { titulo: "Trabajo en grupo", frases: [
+    "En el trabajo en grupo participa poco y debe asumir una parte activa de las tareas comunes.",
+    "Su aportación al grupo es irregular; debe implicarse más y respetar los acuerdos y repartos de trabajo.",
+    "Trabaja mejor en actividades individuales que en grupo, donde debe mejorar la escucha y la colaboración."
+  ]},
+  { titulo: "Materiales y herramientas", frases: [
+    "No trae con regularidad el material necesario para trabajar en clase, lo que limita su participación en las actividades prácticas.",
+    "Debe cuidar el uso de los materiales y herramientas del aula y seguir las normas de seguridad establecidas.",
+    "En las actividades prácticas necesita seguir el procedimiento paso a paso y no saltarse las comprobaciones previas."
+  ]},
+  { titulo: "Evolución y mejora", frases: [
+    "Ha mostrado una evolución positiva durante el trimestre, aunque aún no alcanza el nivel requerido en algunos aprendizajes.",
+    "Su trabajo ha mejorado en las últimas semanas; si mantiene esta constancia, puede superar la materia.",
+    "Presenta capacidad suficiente, pero su rendimiento está por debajo de sus posibilidades por falta de constancia."
+  ]},
+  { titulo: "Expresión y presentación", frases: [
+    "Debe cuidar la presentación de los trabajos: orden, claridad y corrección en la expresión escrita.",
+    "Le cuesta explicar con claridad lo que ha hecho; debe practicar la descripción de procedimientos y resultados.",
+    "En las respuestas escritas debe desarrollar más las ideas y justificar las soluciones propuestas."
+  ]},
+  { titulo: "Alumnado que aprueba justo", frases: [
+    "Alcanza los objetivos de la materia, aunque debe consolidar los aprendizajes básicos para afrontar con seguridad el siguiente trimestre.",
+    "Supera la materia con un trabajo irregular; con mayor constancia, su calificación podría mejorar notablemente.",
+    "Debe mantener el ritmo de trabajo y no confiarse, porque algunos aprendizajes aún están poco asentados."
+  ]},
+  { titulo: "Para cerrar con una vía de recuperación", frases: [
+    "Para recuperar, deberá completar las actividades pendientes y demostrar la adquisición de los aprendizajes no superados.",
+    "Se recomienda repasar los contenidos del trimestre, entregar las tareas pendientes y consultar las dudas antes de la prueba de recuperación.",
+    "Con un trabajo más constante y la entrega de las actividades pendientes, puede alcanzar los objetivos de la materia."
+  ]}
+];
+
+var $ = function (id) { return document.getElementById(id); };
+
+/* ---------- Navegación entre pantallas ---------- */
+function mostrarPantalla(nombre) {
+  var esDatos = nombre === "datos";
+  $("tab-datos").setAttribute("aria-selected", esDatos ? "true" : "false");
+  $("tab-observaciones").setAttribute("aria-selected", esDatos ? "false" : "true");
+  $("pantalla-datos").hidden = !esDatos;
+  $("pantalla-observaciones").hidden = esDatos;
+  $("barra-movil").hidden = esDatos;
+}
+$("tab-datos").addEventListener("click", function () { mostrarPantalla("datos"); });
+$("tab-observaciones").addEventListener("click", function () { mostrarPantalla("observaciones"); });
+
+/* ---------- Construcción de las secciones (acordeón) ---------- */
+var contenedor = $("secciones");
+function alternarAcordeon(indice) {
+  var secActual = $("seccion-" + indice);
+  var opsActual = $("opciones-sec-" + indice);
+  var btnActual = secActual.querySelector(".sec-toggle");
+  var estabaAbierta = btnActual.getAttribute("aria-expanded") === "true";
+
+  SECCIONES.forEach(function (_s, k) {
+    var fs = $("seccion-" + k);
+    var ops = $("opciones-sec-" + k);
+    var btn = fs.querySelector(".sec-toggle");
+    fs.classList.remove("abierta");
+    ops.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  });
+
+  if (!estabaAbierta) {
+    secActual.classList.add("abierta");
+    opsActual.hidden = false;
+    btnActual.setAttribute("aria-expanded", "true");
+  }
+}
+
+SECCIONES.forEach(function (sec, i) {
+  var fs = document.createElement("fieldset");
+  fs.className = "seccion";
+  fs.id = "seccion-" + i;
+
+  var legend = document.createElement("legend");
+  var toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "sec-toggle";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", "opciones-sec-" + i);
+  toggle.addEventListener("click", function () { alternarAcordeon(i); });
+
+  var num = document.createElement("span");
+  num.className = "sec-num";
+  num.textContent = String(i + 1);
+  var tit = document.createElement("span");
+  tit.className = "sec-titulo";
+  tit.textContent = sec.titulo;
+  var est = document.createElement("span");
+  est.className = "sec-estado";
+  est.id = "estado-sec-" + i;
+  est.textContent = "Sin incluir";
+  var chev = document.createElement("span");
+  chev.className = "sec-chevron";
+  chev.setAttribute("aria-hidden", "true");
+  chev.textContent = "▾";
+
+  toggle.appendChild(num); toggle.appendChild(tit); toggle.appendChild(est); toggle.appendChild(chev);
+  legend.appendChild(toggle);
+  fs.appendChild(legend);
+
+  var ops = document.createElement("div");
+  ops.className = "opciones";
+  ops.id = "opciones-sec-" + i;
+  ops.hidden = true;
+
+  function opcion(valor, etiqueta, texto, esNinguna) {
+    var label = document.createElement("label");
+    label.className = "opcion" + (esNinguna ? " ninguna" : "");
+    var radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "sec-" + i;
+    radio.value = String(valor);
+    if (esNinguna) radio.checked = true;
+    radio.addEventListener("change", actualizar);
+    var chip = document.createElement("span");
+    chip.className = "nivel";
+    chip.textContent = etiqueta;
+    var frase = document.createElement("span");
+    frase.className = "frase";
+    frase.textContent = texto;
+    label.appendChild(radio); label.appendChild(chip); label.appendChild(frase);
+    return label;
+  }
+
+  ops.appendChild(opcion(-1, "—", "No incluir esta sección", true));
+  sec.frases.forEach(function (frase, j) {
+    ops.appendChild(opcion(j, "Nivel " + (j + 1), frase, false));
+  });
+
+  fs.appendChild(ops);
+  contenedor.appendChild(fs);
+});
+
+/* ---------- Estado y vista previa ---------- */
+function seleccionadas() {
+  var elegidas = [];
+  SECCIONES.forEach(function (sec, i) {
+    var marcada = document.querySelector('input[name="sec-' + i + '"]:checked');
+    var v = marcada ? parseInt(marcada.value, 10) : -1;
+    var est = $("estado-sec-" + i);
+    if (v >= 0) {
+      elegidas.push(sec.frases[v]);
+      est.textContent = "Nivel " + (v + 1);
+      est.classList.add("activa");
+    } else {
+      est.textContent = "Sin incluir";
+      est.classList.remove("activa");
+    }
+  });
+  return elegidas;
+}
+
+function datosCabecera() {
+  var pares = [
+    ["Alumno/a", $("f-nombre").value.trim()],
+    ["Grupo", $("f-grupo").value.trim()],
+    ["Materia", $("f-materia").value.trim()],
+    ["Evaluación", $("f-evaluacion").value.trim()],
+    ["Nota", $("f-nota").value.trim()]
+  ];
+  return pares.filter(function (p) { return p[1] !== ""; });
+}
+
+function textoCompuesto() {
+  return seleccionadas().join("\n\n");
+}
+
+function actualizar() {
+  sincronizarActivo();
+  var frases = seleccionadas();
+  var n = frases.length;
+
+  $("cuenta").textContent = String(n);
+  $("cuenta-movil").textContent = n + "/13";
+  $("barra-relleno").style.width = (n / 13 * 100) + "%";
+  $("progreso-nota").textContent = n === 0
+    ? "Elige al menos una frase para generar el PDF."
+    : (n === 13 ? "Todas las secciones están incluidas." : "Puedes seguir añadiendo secciones o generar ya el PDF.");
+
+  var datos = datosCabecera();
+  var dl = $("doc-datos");
+  dl.innerHTML = "";
+  datos.forEach(function (p) {
+    var dt = document.createElement("dt"); dt.textContent = p[0] + ":";
+    var dd = document.createElement("dd"); dd.textContent = p[1];
+    dl.appendChild(dt); dl.appendChild(dd);
+  });
+  dl.hidden = datos.length === 0;
+
+  var evaluacion = $("f-evaluacion").value.trim();
+  var sub = $("doc-sub");
+  sub.textContent = evaluacion;
+  sub.hidden = evaluacion === "";
+
+  var texto = $("doc-texto");
+  if (n === 0) {
+    texto.textContent = "Todavía no has seleccionado ninguna frase. Elige un nivel en alguna de las secciones y el texto aparecerá aquí.";
+    texto.classList.add("vacio");
+  } else {
+    texto.textContent = frases.join("\n\n");
+    texto.classList.remove("vacio");
+  }
+
+  var listo = n > 0;
+  ["btn-pdf", "btn-copiar", "btn-pdf-movil", "btn-copiar-movil"].forEach(function (id) {
+    $(id).disabled = !listo;
+  });
+  prepararImprimible(frases, datos);
+  if (!omitirRenderClase) renderClase();
+  guardarEstado();
+}
+
+function prepararImprimible(frases, datos) {
+  var imp = $("imprimible");
+  imp.innerHTML = "";
+  var h = document.createElement("h1");
+  h.textContent = "Observación del alumnado";
+  imp.appendChild(h);
+  var evaluacion = $("f-evaluacion").value.trim();
+  if (evaluacion) {
+    var sub = document.createElement("p");
+    sub.className = "sub";
+    sub.textContent = evaluacion;
+    imp.appendChild(sub);
+  }
+  if (datos.length) {
+    var dl = document.createElement("dl");
+    datos.forEach(function (p) {
+      var dt = document.createElement("dt"); dt.textContent = p[0] + ":";
+      var dd = document.createElement("dd"); dd.textContent = p[1];
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    imp.appendChild(dl);
+  }
+  var p = document.createElement("p");
+  p.className = "texto";
+  p.textContent = frases.join("\n\n");
+  imp.appendChild(p);
+}
+
+["f-nombre", "f-grupo", "f-materia", "f-evaluacion", "f-nota"].forEach(function (id) {
+  $(id).addEventListener("input", actualizar);
+  $(id).addEventListener("change", actualizar);
+});
+
+/* ---------- Mensajes de estado ---------- */
+var temporizador = null;
+function avisar(mensaje, ok) {
+  var est = $("estado");
+  est.textContent = mensaje;
+  est.classList.toggle("ok", !!ok);
+  if (temporizador) clearTimeout(temporizador);
+  temporizador = setTimeout(function () {
+    est.textContent = "";
+    est.classList.remove("ok");
+  }, 5000);
+}
+
+/* ---------- Copiar texto ---------- */
+function copiar() {
+  var texto = textoCompuesto();
+  if (!texto) return;
+  function hecho() { avisar("Texto copiado. Ya puedes pegarlo donde lo necesites.", true); }
+  function fallo() {
+    var ta = document.createElement("textarea");
+    ta.value = texto;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      if (document.execCommand("copy")) hecho();
+      else avisar("No se ha podido copiar automáticamente; selecciona el texto de la vista previa y cópialo a mano.", false);
+    } catch (e) {
+      avisar("No se ha podido copiar automáticamente; selecciona el texto de la vista previa y cópialo a mano.", false);
+    }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(hecho, fallo);
+  } else {
+    fallo();
+  }
+}
+$("btn-copiar").addEventListener("click", copiar);
+$("btn-copiar-movil").addEventListener("click", copiar);
+
+/* ---------- Limpiar ---------- */
+$("btn-limpiar").addEventListener("click", function () {
+  SECCIONES.forEach(function (sec, i) {
+    var ninguna = document.querySelector('input[name="sec-' + i + '"][value="-1"]');
+    if (ninguna) ninguna.checked = true;
+  });
+  $("f-nota").value = "";
+  if (!alumnoActivo()) {
+    ["f-nombre", "f-grupo", "f-materia"].forEach(function (id) { $(id).value = ""; });
+    $("f-evaluacion").value = "";
+  }
+  actualizar();
+  avisar(alumnoActivo()
+    ? "Niveles y nota limpiados para este alumno/a; el resto de la clase no se ha tocado."
+    : "Selección limpiada. Puedes empezar de nuevo.", true);
+});
+
+/* ---------- Clase completa: estado, guardado en el navegador ---------- */
+/* Estructura preparada para una futura sincronización con Google Sheets:
+   { clase, materia, evaluacion, activoId,
+     alumnos: [{ id, nombre, clase, nota, terminado, niveles:[13], textoExtra }] }
+   De momento se persiste en localStorage y se exporta a CSV/JSON. */
+var CLAVE_GUARDADO = "generador-observaciones-clase-v1";
+var estadoClase = { clase: "", materia: "", evaluacion: "", activoId: null, alumnos: [] };
+var omitirRenderClase = false;
+var suprimirGuardado = false;
+var copiaDeshacer = null;
+var borrarArmado = false;
+var contadorId = 0;
+
+function nuevoId() {
+  contadorId++;
+  return "a" + Date.now().toString(36) + "-" + contadorId + "-" + Math.floor(Math.random() * 1e6).toString(36);
+}
+function normalizar(s) {
+  return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .toLowerCase().replace(/\s+/g, " ").trim();
+}
+function nivelesVacios() { return SECCIONES.map(function () { return -1; }); }
+function sanearNiveles(niveles) {
+  var salida = nivelesVacios();
+  if (Array.isArray(niveles)) {
+    niveles.forEach(function (v, i) {
+      if (i < SECCIONES.length && typeof v === "number" && v >= 0 && v < SECCIONES[i].frases.length) salida[i] = v;
+    });
+  }
+  return salida;
+}
+function comentarioDeAlumno(al) {
+  var partes = [];
+  al.niveles.forEach(function (v, i) {
+    if (v >= 0 && SECCIONES[i].frases[v]) partes.push(SECCIONES[i].frases[v]);
+  });
+  if (al.textoExtra) partes.push(al.textoExtra);
+  return partes.join("\n\n");
+}
+function seccionesDeAlumno(al) {
+  return al.niveles.filter(function (v) { return v >= 0; }).length;
+}
+function alumnoActivo() {
+  if (!estadoClase.activoId) return null;
+  for (var i = 0; i < estadoClase.alumnos.length; i++) {
+    if (estadoClase.alumnos[i].id === estadoClase.activoId) return estadoClase.alumnos[i];
+  }
+  return null;
+}
+function nivelesActuales() {
+  return SECCIONES.map(function (sec, i) {
+    var marcada = document.querySelector('input[name="sec-' + i + '"]:checked');
+    return marcada ? parseInt(marcada.value, 10) : -1;
+  });
+}
+function aplicarNiveles(niveles) {
+  SECCIONES.forEach(function (sec, i) {
+    var radio = document.querySelector('input[name="sec-' + i + '"][value="' + niveles[i] + '"]');
+    if (radio) radio.checked = true;
+  });
+}
+
+function guardarEstado() {
+  if (suprimirGuardado) { suprimirGuardado = false; return; }
+  try {
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(estadoClase));
+  } catch (e) { /* almacenamiento no disponible: se sigue trabajando en memoria */ }
+}
+
+function cargarEstado() {
+  var crudo = null;
+  try { crudo = localStorage.getItem(CLAVE_GUARDADO); } catch (e) { crudo = null; }
+  if (!crudo) return;
+  try {
+    var datos = JSON.parse(crudo);
+    if (!datos || !Array.isArray(datos.alumnos)) return;
+    estadoClase.clase = String(datos.clase || "");
+    estadoClase.materia = String(datos.materia || "");
+    estadoClase.evaluacion = String(datos.evaluacion || "");
+    estadoClase.activoId = datos.activoId || null;
+    estadoClase.alumnos = datos.alumnos.map(function (al) {
+      return {
+        id: String(al.id || nuevoId()),
+        nombre: String(al.nombre || ""),
+        clase: String(al.clase || ""),
+        nota: String(al.nota == null ? "" : al.nota),
+        terminado: !!al.terminado,
+        niveles: sanearNiveles(al.niveles),
+        textoExtra: String(al.textoExtra || "")
+      };
+    });
+  } catch (e) { return; }
+  $("imp-clase").value = estadoClase.clase;
+  $("f-materia").value = estadoClase.materia;
+  $("f-evaluacion").value = estadoClase.evaluacion;
+  var activo = alumnoActivo();
+  if (activo) poblarEditor(activo);
+  else estadoClase.activoId = null;
+}
+
+function poblarEditor(al) {
+  $("f-nombre").value = al.nombre;
+  $("f-grupo").value = al.clase || estadoClase.clase;
+  $("f-nota").value = al.nota;
+  $("f-materia").value = estadoClase.materia;
+  $("f-evaluacion").value = estadoClase.evaluacion;
+  aplicarNiveles(al.niveles);
+}
+
+function sincronizarActivo() {
+  estadoClase.clase = $("imp-clase").value.trim();
+  estadoClase.materia = $("f-materia").value.trim();
+  estadoClase.evaluacion = $("f-evaluacion").value.trim();
+  var al = alumnoActivo();
+  if (!al) return;
+  al.nombre = $("f-nombre").value.trim();
+  al.clase = $("f-grupo").value.trim();
+  al.nota = $("f-nota").value.trim();
+  al.niveles = nivelesActuales();
+}
+
+function seleccionarAlumno(id, desplazar) {
+  sincronizarActivo();
+  var al = null;
+  estadoClase.alumnos.forEach(function (a) { if (a.id === id) al = a; });
+  if (!al) return;
+  estadoClase.activoId = id;
+  poblarEditor(al);
+  actualizar();
+  if (desplazar) {
+    mostrarPantalla("observaciones");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+$("btn-desvincular").addEventListener("click", function () {
+  sincronizarActivo();
+  estadoClase.activoId = null;
+  actualizar();
+  avisar("Ahora trabajas en modo individual; lo ya guardado de la clase no se ha tocado.", true);
+});
+$("imp-clase").addEventListener("input", function () {
+  estadoClase.clase = $("imp-clase").value.trim();
+  guardarEstado();
+});
+
+/* ---------- Lista de la clase ---------- */
+function avisarImport(mensaje, tipo) {
+  var est = $("estado-import");
+  est.textContent = mensaje;
+  est.className = "estado-import" + (tipo ? " " + tipo : "");
+}
+
+function renderClase() {
+  var alumnos = estadoClase.alumnos;
+  var conComentario = alumnos.filter(function (a) { return comentarioDeAlumno(a) !== ""; }).length;
+  var terminados = alumnos.filter(function (a) { return a.terminado; }).length;
+  var resumen = $("resumen-clase");
+  if (!alumnos.length) {
+    resumen.innerHTML = "";
+    resumen.textContent = "Alumnado de la clase";
+  } else {
+    resumen.textContent = "";
+    resumen.appendChild(document.createTextNode(
+      alumnos.length + (alumnos.length === 1 ? " alumno/a" : " alumnos/as") +
+      (estadoClase.clase ? " · " + estadoClase.clase : "") + "  "));
+    var detalle = document.createElement("span");
+    detalle.textContent = conComentario + " con comentario · " + terminados + " terminados · " +
+      (alumnos.length - conComentario) + " sin comentario";
+    resumen.appendChild(detalle);
+  }
+
+  var activo = alumnoActivo();
+  var banner = $("editando");
+  if (activo) {
+    banner.hidden = false;
+    $("editando-texto").textContent = "Editando a " + (activo.nombre || "alumno/a sin nombre") +
+      (activo.clase || estadoClase.clase ? " (" + (activo.clase || estadoClase.clase) + ")" : "") +
+      ". Los cambios se guardan solos en este navegador.";
+  } else {
+    banner.hidden = true;
+  }
+
+  ["btn-pdf-clase", "btn-exportar-csv", "btn-exportar-json", "btn-aplicar-todos", "btn-aplicar-sin"]
+    .forEach(function (id) { $(id).disabled = alumnos.length === 0; });
+  $("btn-deshacer").disabled = !copiaDeshacer;
+
+  var lista = $("lista-alumnos");
+  lista.innerHTML = "";
+  if (!alumnos.length) {
+    var vacio = document.createElement("div");
+    vacio.className = "lista-vacia";
+    vacio.textContent = "Todavía no hay alumnado importado. Importa un archivo JSON, Excel o CSV, pega los nombres o añade un alumno/a suelto.";
+    lista.appendChild(vacio);
+    return;
+  }
+
+  alumnos.forEach(function (al) {
+    var comentario = comentarioDeAlumno(al);
+    var nSec = seccionesDeAlumno(al);
+    var fila = document.createElement("div");
+    fila.className = "alumno-row" + (activo && activo.id === al.id ? " activa" : "");
+
+    var main = document.createElement("div");
+    main.className = "alumno-main";
+    var nombre = document.createElement("div");
+    nombre.className = "alumno-nombre";
+    nombre.textContent = al.nombre || "Sin nombre";
+    var meta = document.createElement("div");
+    meta.className = "alumno-meta";
+    var pill = document.createElement("span");
+    if (al.terminado) { pill.className = "pill fin"; pill.textContent = "Terminado"; }
+    else if (comentario) { pill.className = "pill con"; pill.textContent = "Con comentario"; }
+    else { pill.className = "pill"; pill.textContent = "Sin comentario"; }
+    meta.appendChild(pill);
+    var metaTexto = document.createElement("span");
+    metaTexto.textContent = [al.clase || estadoClase.clase, nSec + "/13 secciones"]
+      .filter(Boolean).join(" · ");
+    meta.appendChild(metaTexto);
+    main.appendChild(nombre); main.appendChild(meta);
+    fila.appendChild(main);
+
+    var notaLabel = document.createElement("label");
+    notaLabel.className = "alumno-nota";
+    notaLabel.textContent = "Nota";
+    var notaInput = document.createElement("input");
+    notaInput.type = "text";
+    notaInput.inputMode = "decimal";
+    notaInput.placeholder = "—";
+    notaInput.value = al.nota;
+    notaInput.setAttribute("aria-label", "Nota de " + (al.nombre || "alumno/a"));
+    notaInput.addEventListener("input", function () {
+      al.nota = notaInput.value.trim();
+      if (activo && activo.id === al.id) {
+        $("f-nota").value = al.nota;
+        omitirRenderClase = true;
+        actualizar();
+        omitirRenderClase = false;
+      } else {
+        guardarEstado();
+      }
+    });
+    notaLabel.appendChild(notaInput);
+    fila.appendChild(notaLabel);
+
+    var acciones = document.createElement("div");
+    acciones.className = "alumno-acciones";
+    function boton(texto, clase, fn) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn small" + (clase ? " " + clase : "");
+      b.textContent = texto;
+      b.addEventListener("click", fn);
+      acciones.appendChild(b);
+      return b;
+    }
+    var btnEditar = boton(activo && activo.id === al.id ? "Editando" : "Editar", "", function () {
+      seleccionarAlumno(al.id, true);
+    });
+    if (activo && activo.id === al.id) btnEditar.disabled = true;
+    boton(al.terminado ? "Reabrir" : "Marcar terminado", "", function () {
+      al.terminado = !al.terminado;
+      actualizar();
+    });
+    var btnPdf = boton("PDF", "", function () { generarPDFAlumno(al); });
+    btnPdf.disabled = !comentario;
+    btnPdf.title = comentario ? "Descargar el PDF de este alumno/a" : "Este alumno/a aún no tiene comentario";
+    boton("Eliminar", "peligro", function () {
+      copiaDeshacer = JSON.parse(JSON.stringify(estadoClase));
+      estadoClase.alumnos = estadoClase.alumnos.filter(function (a) { return a.id !== al.id; });
+      if (estadoClase.activoId === al.id) estadoClase.activoId = null;
+      actualizar();
+      avisarImport("Se ha eliminado a " + (al.nombre || "alumno/a sin nombre") + " de la lista. Puedes deshacerlo.", "ok");
+    });
+    fila.appendChild(acciones);
+
+    var detalles = document.createElement("details");
+    detalles.className = "alumno-comentario";
+    var sumario = document.createElement("summary");
+    sumario.textContent = "Ver comentario" + (al.nota ? " · Nota: " + al.nota : "");
+    var texto = document.createElement("p");
+    texto.textContent = comentario || "Todavía no tiene comentario. Pulsa «Editar» y elige un nivel en alguna sección.";
+    detalles.appendChild(sumario); detalles.appendChild(texto);
+    fila.appendChild(detalles);
+
+    lista.appendChild(fila);
+  });
+}
+
+/* ---------- Importación del listado ---------- */
+function descargarBlob(blob, nombreArchivo) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = nombreArchivo;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+function descargarTexto(texto, nombreArchivo, tipo) {
+  descargarBlob(new Blob([texto], { type: tipo || "text/plain;charset=utf-8" }), nombreArchivo);
+}
+function slug(s) {
+  return normalizar(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+/* Niveles que pueden venir en un JSON/CSV exportado: número, «Nivel 2» o la frase */
+function nivelDesdeValor(valor, indiceSeccion) {
+  if (valor == null || valor === "") return -1;
+  if (typeof valor === "number") {
+    var n = Math.round(valor);
+    /* En la exportación el nivel va 1..n; un 0 se entiende como «sin incluir» */
+    if (n >= 1 && n <= SECCIONES[indiceSeccion].frases.length) return n - 1;
+    return -1;
+  }
+  var texto = String(valor).trim();
+  var m = texto.match(/nivel\s*(\d+)/i) || texto.match(/^(\d+)$/);
+  if (m) {
+    var k = parseInt(m[1], 10);
+    if (k >= 1 && k <= SECCIONES[indiceSeccion].frases.length) return k - 1;
+    return -1;
+  }
+  var buscada = normalizar(texto);
+  for (var j = 0; j < SECCIONES[indiceSeccion].frases.length; j++) {
+    if (normalizar(SECCIONES[indiceSeccion].frases[j]) === buscada) return j;
+  }
+  return -1;
+}
+function nivelesDesdeObjeto(niveles) {
+  var salida = nivelesVacios();
+  if (Array.isArray(niveles)) {
+    niveles.forEach(function (v, i) {
+      if (i < SECCIONES.length) salida[i] = nivelDesdeValor(v, i);
+    });
+  } else if (niveles && typeof niveles === "object") {
+    Object.keys(niveles).forEach(function (clave) {
+      var buscada = normalizar(clave);
+      SECCIONES.forEach(function (sec, i) {
+        if (normalizar(sec.titulo) === buscada || buscada === "seccion " + (i + 1) || buscada === String(i + 1)) {
+          salida[i] = nivelDesdeValor(niveles[clave], i);
+        }
+      });
+    });
+  }
+  return salida;
+}
+
+function alumnoDesdeObjeto(obj, clasePorDefecto) {
+  if (typeof obj === "string") {
+    return { nombre: obj.trim(), clase: clasePorDefecto || "", nota: "", terminado: false, niveles: nivelesVacios(), textoExtra: "" };
+  }
+  if (!obj || typeof obj !== "object") return null;
+  var nombre = obj.nombre || obj.alumno || obj.alumna || obj["alumno/a"] || obj.estudiante || obj.name || "";
+  var apellidos = obj.apellidos || obj.apellido || "";
+  if (apellidos && normalizar(nombre).indexOf(normalizar(apellidos)) === -1) {
+    nombre = (nombre + " " + apellidos).trim();
+  }
+  var niveles = nivelesDesdeObjeto(obj.niveles || obj.secciones || null);
+  var tieneNiveles = niveles.some(function (v) { return v >= 0; });
+  var comentario = obj.comentario || obj.observacion || obj.observación || "";
+  return {
+    nombre: String(nombre).trim(),
+    clase: String(obj.clase || obj.grupo || obj.curso || clasePorDefecto || "").trim(),
+    nota: String(obj.nota != null ? obj.nota : (obj.calificacion != null ? obj.calificacion : (obj.calificación != null ? obj.calificación : ""))).trim(),
+    terminado: !!(obj.terminado || obj.completado || obj.hecho),
+    niveles: niveles,
+    textoExtra: (!tieneNiveles && comentario) ? String(comentario).trim() : ""
+  };
+}
+
+/* Acepta: lista de nombres, lista de objetos, {clase, alumnado:[...]},
+   o un objeto cuyas claves son clases y cuyos valores son listas. */
+function alumnosDesdeJSON(datos) {
+  var clase = "";
+  var items = [];
+  if (Array.isArray(datos)) {
+    items = datos.map(function (item) { return { item: item, clase: "" }; });
+  } else if (datos && typeof datos === "object") {
+    clase = String(datos.clase || datos.grupo || datos.curso || "").trim();
+    var lista = datos.alumnado || datos.alumnos || datos.alumnas || datos.estudiantes ||
+      datos.lista || datos.nombres || null;
+    if (Array.isArray(lista)) {
+      items = lista.map(function (item) { return { item: item, clase: clase }; });
+    } else {
+      Object.keys(datos).forEach(function (clave) {
+        if (Array.isArray(datos[clave])) {
+          datos[clave].forEach(function (item) { items.push({ item: item, clase: clave }); });
+          if (!clase) clase = clave;
+        }
+      });
+    }
+    if (datos.materia) estadoClase.materia = String(datos.materia);
+    if (datos.evaluacion || datos.evaluación) estadoClase.evaluacion = String(datos.evaluacion || datos.evaluación);
+  }
+  var alumnos = items.map(function (x) { return alumnoDesdeObjeto(x.item, x.clase); })
+    .filter(function (a) { return a && a.nombre; });
+  return { clase: clase, alumnos: alumnos };
+}
+
+/* Tabla (CSV o Excel) -> alumnado, detectando cabeceras */
+function alumnosDesdeTabla(filas) {
+  var limpias = filas.map(function (fila) {
+    return fila.map(function (c) { return String(c == null ? "" : c).trim(); });
+  }).filter(function (fila) { return fila.some(function (c) { return c !== ""; }); });
+  if (!limpias.length) return { clase: "", alumnos: [] };
+
+  var cabecera = limpias[0].map(normalizar);
+  function buscar(patrones) {
+    for (var i = 0; i < cabecera.length; i++) {
+      for (var j = 0; j < patrones.length; j++) {
+        if (patrones[j].test(cabecera[i])) return i;
+      }
+    }
+    return -1;
+  }
+  var iNombre = buscar([/^nombre/, /alumno/, /estudiante/, /^name/]);
+  var iApellidos = buscar([/^apellidos?/]);
+  var iClase = buscar([/^clase/, /^grupo/, /^curso/]);
+  var iNota = buscar([/^nota/, /^calificacion/]);
+  var iTerminado = buscar([/^terminado/, /^completado/]);
+  var iComentario = buscar([/^comentario/, /^observacion/]);
+  var columnasSeccion = SECCIONES.map(function (sec) {
+    return cabecera.indexOf(normalizar(sec.titulo));
+  });
+  var hayCabecera = iNombre >= 0 || iClase >= 0 || iNota >= 0 ||
+    columnasSeccion.some(function (i) { return i >= 0; });
+  if (iNombre < 0) iNombre = 0;
+
+  var alumnos = [];
+  var claseDetectada = "";
+  limpias.slice(hayCabecera ? 1 : 0).forEach(function (fila) {
+    var nombre = fila[iNombre] || "";
+    if (iApellidos >= 0 && fila[iApellidos] && normalizar(nombre).indexOf(normalizar(fila[iApellidos])) === -1) {
+      nombre = (nombre + " " + fila[iApellidos]).trim();
+    }
+    if (!nombre) return;
+    var clase = iClase >= 0 ? (fila[iClase] || "") : "";
+    if (clase && !claseDetectada) claseDetectada = clase;
+    var niveles = nivelesVacios();
+    columnasSeccion.forEach(function (col, i) {
+      if (col >= 0) niveles[i] = nivelDesdeValor(fila[col], i);
+    });
+    var tieneNiveles = niveles.some(function (v) { return v >= 0; });
+    alumnos.push({
+      nombre: nombre,
+      clase: clase,
+      nota: iNota >= 0 ? (fila[iNota] || "") : "",
+      terminado: iTerminado >= 0 && /^(si|sí|x|true|1)$/i.test(fila[iTerminado] || ""),
+      niveles: niveles,
+      textoExtra: (!tieneNiveles && iComentario >= 0) ? (fila[iComentario] || "") : ""
+    });
+  });
+  return { clase: claseDetectada, alumnos: alumnos };
+}
+
+function parsearCSV(texto) {
+  var primeraLinea = texto.split(/\r?\n/)[0] || "";
+  var candidatos = [";", ",", "\t", "|"];
+  var delimitador = ",";
+  var mejor = -1;
+  candidatos.forEach(function (d) {
+    var n = primeraLinea.split(d).length - 1;
+    if (n > mejor) { mejor = n; delimitador = d; }
+  });
+  var filas = [], fila = [], campo = "", entreComillas = false;
+  for (var i = 0; i < texto.length; i++) {
+    var c = texto[i];
+    if (entreComillas) {
+      if (c === '"') {
+        if (texto[i + 1] === '"') { campo += '"'; i++; }
+        else entreComillas = false;
+      } else campo += c;
+    } else if (c === '"') {
+      entreComillas = true;
+    } else if (c === delimitador) {
+      fila.push(campo); campo = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && texto[i + 1] === "\n") i++;
+      fila.push(campo); campo = "";
+      filas.push(fila); fila = [];
+    } else campo += c;
+  }
+  if (campo !== "" || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas;
+}
+
+/* Lectura mínima de .xlsx sin librerías: ZIP + XML de la primera hoja */
+function extraerEntradaZip(buffer, entrada) {
+  var vista = new DataView(buffer);
+  var desplazamientoLocal = entrada.desplazamientoLocal;
+  if (vista.getUint32(desplazamientoLocal, true) !== 0x04034b50) {
+    return Promise.reject(new Error("Archivo Excel dañado."));
+  }
+  var nombreLen = vista.getUint16(desplazamientoLocal + 26, true);
+  var extraLen = vista.getUint16(desplazamientoLocal + 28, true);
+  var inicio = desplazamientoLocal + 30 + nombreLen + extraLen;
+  var datos = buffer.slice(inicio, inicio + entrada.tamComprimido);
+  if (entrada.metodo === 0) return Promise.resolve(datos);
+  if (entrada.metodo !== 8) return Promise.reject(new Error("Compresión del Excel no admitida."));
+  if (typeof DecompressionStream === "undefined") {
+    return Promise.reject(new Error("Este navegador no puede descomprimir el Excel; guárdalo como CSV e impórtalo así."));
+  }
+  var flujo = new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Response(flujo).arrayBuffer();
+}
+function leerEntradasZip(buffer) {
+  var vista = new DataView(buffer);
+  var fin = -1;
+  for (var i = buffer.byteLength - 22; i >= 0 && i >= buffer.byteLength - 22 - 65536; i--) {
+    if (vista.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  }
+  if (fin < 0) throw new Error("No parece un archivo .xlsx válido.");
+  var total = vista.getUint16(fin + 10, true);
+  var pos = vista.getUint32(fin + 16, true);
+  var entradas = {};
+  var decodificador = new TextDecoder("utf-8");
+  for (var n = 0; n < total; n++) {
+    if (vista.getUint32(pos, true) !== 0x02014b50) break;
+    var metodo = vista.getUint16(pos + 10, true);
+    var tamComprimido = vista.getUint32(pos + 20, true);
+    var nombreLen = vista.getUint16(pos + 28, true);
+    var extraLen = vista.getUint16(pos + 30, true);
+    var comentarioLen = vista.getUint16(pos + 32, true);
+    var desplazamientoLocal = vista.getUint32(pos + 42, true);
+    var nombre = decodificador.decode(new Uint8Array(buffer, pos + 46, nombreLen));
+    entradas[nombre] = { metodo: metodo, tamComprimido: tamComprimido, desplazamientoLocal: desplazamientoLocal };
+    pos += 46 + nombreLen + extraLen + comentarioLen;
+  }
+  return entradas;
+}
+function textoDeEntrada(buffer, entradas, nombre) {
+  if (!entradas[nombre]) return Promise.resolve(null);
+  return extraerEntradaZip(buffer, entradas[nombre]).then(function (datos) {
+    return new TextDecoder("utf-8").decode(datos);
+  });
+}
+function columnaDesdeReferencia(ref) {
+  var letras = (ref.match(/^[A-Z]+/) || ["A"])[0];
+  var col = 0;
+  for (var i = 0; i < letras.length; i++) col = col * 26 + (letras.charCodeAt(i) - 64);
+  return col - 1;
+}
+function filasDesdeXLSX(buffer) {
+  var entradas = leerEntradasZip(buffer);
+  return Promise.all([
+    textoDeEntrada(buffer, entradas, "xl/sharedStrings.xml"),
+    textoDeEntrada(buffer, entradas, "xl/workbook.xml"),
+    textoDeEntrada(buffer, entradas, "xl/_rels/workbook.xml.rels")
+  ]).then(function (partes) {
+    var compartidas = [];
+    if (partes[0]) {
+      var docC = new DOMParser().parseFromString(partes[0], "application/xml");
+      Array.prototype.forEach.call(docC.getElementsByTagNameNS("*", "si"), function (si) {
+        compartidas.push(si.textContent);
+      });
+    }
+    var rutaHoja = "xl/worksheets/sheet1.xml";
+    if (partes[1] && partes[2]) {
+      var docLibro = new DOMParser().parseFromString(partes[1], "application/xml");
+      var docRels = new DOMParser().parseFromString(partes[2], "application/xml");
+      var hojas = docLibro.getElementsByTagNameNS("*", "sheet");
+      if (hojas.length) {
+        var rid = hojas[0].getAttribute("r:id") ||
+          hojas[0].getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+        Array.prototype.forEach.call(docRels.getElementsByTagNameNS("*", "Relationship"), function (rel) {
+          if (rel.getAttribute("Id") === rid) {
+            var destino = rel.getAttribute("Target") || "";
+            rutaHoja = destino.charAt(0) === "/" ? destino.slice(1)
+              : (destino.indexOf("xl/") === 0 ? destino : "xl/" + destino.replace(/^\.\//, ""));
+          }
+        });
+      }
+    }
+    if (!entradas[rutaHoja]) {
+      var candidatas = Object.keys(entradas).filter(function (n) {
+        return /^xl\/worksheets\/sheet\d+\.xml$/.test(n);
+      }).sort();
+      if (candidatas.length) rutaHoja = candidatas[0];
+    }
+    return textoDeEntrada(buffer, entradas, rutaHoja).then(function (xmlHoja) {
+      if (!xmlHoja) throw new Error("No se ha encontrado ninguna hoja en el Excel.");
+      var doc = new DOMParser().parseFromString(xmlHoja, "application/xml");
+      var filas = [];
+      Array.prototype.forEach.call(doc.getElementsByTagNameNS("*", "row"), function (filaXml) {
+        var fila = [];
+        Array.prototype.forEach.call(filaXml.getElementsByTagNameNS("*", "c"), function (celda) {
+          var col = columnaDesdeReferencia(celda.getAttribute("r") || "A1");
+          var tipo = celda.getAttribute("t");
+          var valor = "";
+          var v = celda.getElementsByTagNameNS("*", "v")[0];
+          var enLinea = celda.getElementsByTagNameNS("*", "is")[0];
+          if (tipo === "s" && v) valor = compartidas[parseInt(v.textContent, 10)] || "";
+          else if (enLinea) valor = enLinea.textContent;
+          else if (v) valor = v.textContent;
+          while (fila.length < col) fila.push("");
+          fila[col] = valor;
+        });
+        filas.push(fila);
+      });
+      return filas;
+    });
+  });
+}
+
+/* .xls antiguos: se aceptan si en realidad son texto/HTML; el binario BIFF no */
+function filasDesdeXLS(buffer) {
+  var bytes = new Uint8Array(buffer.slice(0, 8));
+  var esOLE = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+  if (esOLE) {
+    throw new Error("Ese .xls es del formato antiguo de Excel. Ábrelo y guárdalo como .xlsx o CSV para importarlo.");
+  }
+  var texto = new TextDecoder("utf-8").decode(buffer);
+  if (/<table[\s>]/i.test(texto)) {
+    var doc = new DOMParser().parseFromString(texto, "text/html");
+    var filas = [];
+    Array.prototype.forEach.call(doc.querySelectorAll("tr"), function (tr) {
+      var fila = [];
+      Array.prototype.forEach.call(tr.querySelectorAll("th,td"), function (td) {
+        fila.push(td.textContent.trim());
+      });
+      if (fila.length) filas.push(fila);
+    });
+    return filas;
+  }
+  return parsearCSV(texto);
+}
+
+function incorporarAlumnos(resultado, origen, forzarAnadir) {
+  var nuevos = (resultado.alumnos || []).filter(function (a) { return a.nombre; });
+  if (!nuevos.length) {
+    avisarImport("No se ha encontrado ningún nombre en " + origen + ". Revisa el formato con el ejemplo de arriba.", "error");
+    return;
+  }
+  var claseImportada = (resultado.clase || "").trim() || $("imp-clase").value.trim();
+  var sustituir = !forzarAnadir && $("imp-modo").value === "sustituir";
+  copiaDeshacer = JSON.parse(JSON.stringify(estadoClase));
+  if (sustituir) {
+    estadoClase.alumnos = [];
+    estadoClase.activoId = null;
+  }
+  var existentes = {};
+  estadoClase.alumnos.forEach(function (a) {
+    existentes[normalizar(a.nombre) + "|" + normalizar(a.clase || estadoClase.clase)] = true;
+  });
+  var anadidos = [], omitidos = 0;
+  nuevos.forEach(function (a) {
+    var clase = a.clase || claseImportada;
+    var clave = normalizar(a.nombre) + "|" + normalizar(clase);
+    if (existentes[clave]) { omitidos++; return; }
+    existentes[clave] = true;
+    var alumno = {
+      id: nuevoId(), nombre: a.nombre, clase: clase, nota: a.nota || "",
+      terminado: !!a.terminado, niveles: sanearNiveles(a.niveles), textoExtra: a.textoExtra || ""
+    };
+    estadoClase.alumnos.push(alumno);
+    anadidos.push(alumno);
+  });
+  if (claseImportada) {
+    estadoClase.clase = claseImportada;
+    $("imp-clase").value = claseImportada;
+  }
+  $("f-materia").value = estadoClase.materia;
+  $("f-evaluacion").value = estadoClase.evaluacion;
+  if (anadidos.length && !alumnoActivo()) {
+    estadoClase.activoId = anadidos[0].id;
+    poblarEditor(anadidos[0]);
+  }
+  actualizar();
+  avisarImport(
+    "Importados " + anadidos.length + (anadidos.length === 1 ? " alumno/a" : " alumnos/as") +
+    " desde " + origen + (claseImportada ? " · Clase: " + claseImportada : "") +
+    (omitidos ? " · " + omitidos + " duplicados omitidos" : "") +
+    ". Pulsa «Editar» en cada uno para generar su comentario.",
+    anadidos.length ? "ok" : "error");
+}
+
+$("imp-archivo").addEventListener("change", function () {
+  var archivo = $("imp-archivo").files && $("imp-archivo").files[0];
+  if (!archivo) return;
+  var nombre = archivo.name;
+  var ext = (nombre.split(".").pop() || "").toLowerCase();
+  avisarImport("Leyendo «" + nombre + "»…", "");
+  var promesa;
+  if (ext === "json") {
+    promesa = archivo.text().then(function (texto) {
+      return alumnosDesdeJSON(JSON.parse(texto));
+    });
+  } else if (ext === "xlsx") {
+    promesa = archivo.arrayBuffer().then(filasDesdeXLSX).then(alumnosDesdeTabla);
+  } else if (ext === "xls") {
+    promesa = archivo.arrayBuffer().then(filasDesdeXLS).then(alumnosDesdeTabla);
+  } else {
+    promesa = archivo.text().then(function (texto) {
+      var limpio = texto.replace(/^﻿/, "");
+      if (/^\s*[\[{]/.test(limpio)) return alumnosDesdeJSON(JSON.parse(limpio));
+      return alumnosDesdeTabla(parsearCSV(limpio));
+    });
+  }
+  promesa.then(function (resultado) {
+    incorporarAlumnos(resultado, "«" + nombre + "»", false);
+  }).catch(function (error) {
+    avisarImport("No se ha podido importar «" + nombre + "»: " +
+      (error && error.message ? error.message : "formato no reconocido."), "error");
+  }).then(function () {
+    $("imp-archivo").value = "";
+  });
+});
+
+$("btn-importar-texto").addEventListener("click", function () {
+  var lineas = $("imp-texto").value.split(/\r?\n/).map(function (l) { return l.trim(); })
+    .filter(Boolean);
+  if (!lineas.length) {
+    avisarImport("Pega primero los nombres, uno por línea.", "error");
+    return;
+  }
+  var alumnos = lineas.map(function (linea) {
+    var partes = linea.split(/[;\t]/).map(function (p) { return p.trim(); });
+    var nota = "", clase = "";
+    if (partes[1]) {
+      if (/^[\d.,]+$/.test(partes[1])) nota = partes[1];
+      else clase = partes[1];
+    }
+    return { nombre: partes[0], clase: clase, nota: nota, terminado: false, niveles: nivelesVacios(), textoExtra: "" };
+  });
+  incorporarAlumnos({ clase: $("imp-clase").value.trim(), alumnos: alumnos }, "el texto pegado", false);
+  $("imp-texto").value = "";
+});
+
+function anadirAlumnoManual() {
+  var nombre = $("nuevo-nombre").value.trim();
+  if (!nombre) {
+    avisarImport("Escribe el nombre del alumno/a que quieres añadir.", "error");
+    return;
+  }
+  incorporarAlumnos({
+    clase: $("imp-clase").value.trim(),
+    alumnos: [{ nombre: nombre, clase: "", nota: "", terminado: false, niveles: nivelesVacios(), textoExtra: "" }]
+  }, "la lista", true);
+  $("nuevo-nombre").value = "";
+}
+$("btn-anadir-alumno").addEventListener("click", anadirAlumnoManual);
+$("nuevo-nombre").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); anadirAlumnoManual(); }
+});
+
+$("btn-ejemplo-json").addEventListener("click", function () {
+  var ejemplo = {
+    clase: "2.º ESO B",
+    alumnado: [
+      { nombre: "Lucía García Pérez", nota: "7,5" },
+      { nombre: "Mario Ruiz López" },
+      "Sofía Martín Díaz"
+    ]
+  };
+  descargarTexto(JSON.stringify(ejemplo, null, 2), "ejemplo-listado-alumnado.json", "application/json;charset=utf-8");
+  avisarImport("Ejemplo JSON descargado: edítalo con tu clase y tu alumnado e impórtalo aquí.", "ok");
+});
+
+/* ---------- Acciones sobre toda la clase y exportación ---------- */
+function aplicarSeleccion(soloSinComentario) {
+  var niveles = nivelesActuales();
+  if (!niveles.some(function (v) { return v >= 0; })) {
+    avisarImport("Elige primero al menos un nivel en las secciones de abajo y después aplícalo a la clase.", "error");
+    $("editor").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  copiaDeshacer = JSON.parse(JSON.stringify(estadoClase));
+  var afectados = 0;
+  estadoClase.alumnos.forEach(function (al) {
+    if (soloSinComentario && comentarioDeAlumno(al)) return;
+    al.niveles = niveles.slice();
+    afectados++;
+  });
+  actualizar();
+  avisarImport(
+    "Selección aplicada a " + afectados + (afectados === 1 ? " alumno/a" : " alumnos/as") +
+    (soloSinComentario ? " que no tenían comentario" : " de la clase") +
+    ". Puedes deshacerlo o retocar a cada uno con «Editar».", "ok");
+}
+$("btn-aplicar-todos").addEventListener("click", function () { aplicarSeleccion(false); });
+$("btn-aplicar-sin").addEventListener("click", function () { aplicarSeleccion(true); });
+
+$("btn-deshacer").addEventListener("click", function () {
+  if (!copiaDeshacer) return;
+  estadoClase = copiaDeshacer;
+  copiaDeshacer = null;
+  $("imp-clase").value = estadoClase.clase;
+  $("f-materia").value = estadoClase.materia;
+  $("f-evaluacion").value = estadoClase.evaluacion;
+  var activo = alumnoActivo();
+  if (activo) poblarEditor(activo);
+  actualizar();
+  avisarImport("Cambio deshecho.", "ok");
+});
+
+$("btn-borrar-guardados").addEventListener("click", function () {
+  var boton = $("btn-borrar-guardados");
+  if (!borrarArmado) {
+    borrarArmado = true;
+    boton.textContent = "Pulsa otra vez para borrar todo";
+    boton.classList.add("armado");
+    avisarImport("Esto borrará la clase, el alumnado, los niveles, las notas y los comentarios guardados en este navegador. Exporta antes el CSV o el JSON si quieres conservarlos.", "error");
+    setTimeout(function () {
+      borrarArmado = false;
+      boton.textContent = "Borrar datos guardados";
+      boton.classList.remove("armado");
+    }, 6000);
+    return;
+  }
+  borrarArmado = false;
+  boton.textContent = "Borrar datos guardados";
+  boton.classList.remove("armado");
+  try { localStorage.removeItem(CLAVE_GUARDADO); } catch (e) { /* sin almacenamiento */ }
+  estadoClase = { clase: "", materia: "", evaluacion: "", activoId: null, alumnos: [] };
+  copiaDeshacer = null;
+  $("imp-clase").value = "";
+  ["f-nombre", "f-grupo", "f-materia", "f-nota"].forEach(function (id) { $(id).value = ""; });
+  $("f-evaluacion").value = "";
+  aplicarNiveles(nivelesVacios());
+  suprimirGuardado = true;
+  actualizar();
+  avisarImport("Datos guardados borrados de este navegador.", "ok");
+});
+
+function nombreArchivoClase(prefijo, extension) {
+  var base = slug(estadoClase.clase);
+  return prefijo + (base ? "-" + base : "") + "." + extension;
+}
+
+$("btn-exportar-csv").addEventListener("click", function () {
+  sincronizarActivo();
+  var cabecera = ["Clase", "Alumno/a", "Nota", "Terminado"]
+    .concat(SECCIONES.map(function (sec) { return sec.titulo; }))
+    .concat(["Comentario"]);
+  function celda(valor) {
+    var texto = String(valor == null ? "" : valor);
+    return /[",\n\r]/.test(texto) ? '"' + texto.replace(/"/g, '""') + '"' : texto;
+  }
+  var lineas = [cabecera.map(celda).join(",")];
+  estadoClase.alumnos.forEach(function (al) {
+    var fila = [al.clase || estadoClase.clase, al.nombre, al.nota, al.terminado ? "Sí" : "No"]
+      .concat(al.niveles.map(function (v) { return v >= 0 ? "Nivel " + (v + 1) : ""; }))
+      .concat([comentarioDeAlumno(al)]);
+    lineas.push(fila.map(celda).join(","));
+  });
+  /* BOM para que Excel y Google Sheets lean bien los acentos */
+  descargarTexto("﻿" + lineas.join("\r\n"), nombreArchivoClase("observaciones", "csv"), "text/csv;charset=utf-8");
+  avisarImport("CSV exportado con toda la clase, listo para importar en Google Sheets (Archivo → Importar).", "ok");
+});
+
+$("btn-exportar-json").addEventListener("click", function () {
+  sincronizarActivo();
+  var salida = {
+    version: 1,
+    clase: estadoClase.clase,
+    materia: estadoClase.materia,
+    evaluacion: estadoClase.evaluacion,
+    exportadoEn: new Date().toISOString(),
+    alumnado: estadoClase.alumnos.map(function (al) {
+      var niveles = {};
+      SECCIONES.forEach(function (sec, i) {
+        niveles[sec.titulo] = al.niveles[i] >= 0 ? al.niveles[i] + 1 : null;
+      });
+      return {
+        nombre: al.nombre,
+        clase: al.clase || estadoClase.clase,
+        nota: al.nota,
+        terminado: al.terminado,
+        niveles: niveles,
+        comentario: comentarioDeAlumno(al)
+      };
+    })
+  };
+  descargarTexto(JSON.stringify(salida, null, 2), nombreArchivoClase("observaciones", "json"), "application/json;charset=utf-8");
+  avisarImport("JSON exportado con toda la clase. Puedes volver a importarlo aquí tal cual.", "ok");
+});
+
+/* ---------- Generación del PDF (sin dependencias) ---------- */
+/* PDF A4 construido a mano: Helvetica / Helvetica-Bold, codificación WinAnsi. */
+
+var ANCHOS = { " ": 278, "i": 278, "j": 278, "l": 278, "f": 278, "t": 278, "r": 333,
+  ".": 278, ",": 278, ":": 278, ";": 278, "'": 191, "(": 333, ")": 333, "-": 333,
+  "m": 833, "w": 944, "M": 833, "W": 944, "I": 278 };
+function anchoTexto(s, tam) {
+  var total = 0;
+  for (var i = 0; i < s.length; i++) {
+    var c = s[i];
+    var w = ANCHOS[c];
+    if (w === undefined) {
+      if (c >= "0" && c <= "9") w = 556;
+      else if (c === c.toUpperCase() && c !== c.toLowerCase()) w = 667;
+      else w = 556;
+    }
+    total += w;
+  }
+  return total / 1000 * tam;
+}
+
+function partirLineas(texto, tam, anchoMax) {
+  var palabras = texto.split(/\s+/).filter(Boolean);
+  var lineas = [], actual = "";
+  palabras.forEach(function (palabra) {
+    var candidata = actual ? actual + " " + palabra : palabra;
+    if (anchoTexto(candidata, tam) <= anchoMax || !actual) {
+      actual = candidata;
+    } else {
+      lineas.push(actual);
+      actual = palabra;
+    }
+  });
+  if (actual) lineas.push(actual);
+  return lineas;
+}
+
+/* Convierte a bytes WinAnsi (latin-1 ampliado) para el flujo PDF */
+function aWinAnsi(s) {
+  var mapa = { "€": 128, "‚": 130, "„": 132, "…": 133, "†": 134, "‡": 135,
+    "ˆ": 136, "‰": 137, "Š": 138, "‹": 139, "Œ": 140, "Ž": 142, "‘": 145,
+    "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151, "˜": 152,
+    "™": 153, "š": 154, "›": 155, "œ": 156, "ž": 158, "Ÿ": 159 };
+  var salida = "";
+  for (var i = 0; i < s.length; i++) {
+    var codigo = s.charCodeAt(i);
+    if (codigo < 256) salida += s[i];
+    else if (mapa[s[i]] !== undefined) salida += String.fromCharCode(mapa[s[i]]);
+    else salida += "?";
+  }
+  return salida;
+}
+
+function escaparPDF(s) {
+  return aWinAnsi(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+var ANCHO_UTIL_PDF = 595.28 - 56 * 2;
+
+function bloquesObservacion(subtitulo, datos, texto) {
+  var bloques = [];
+  bloques.push({ fuente: "F2", tam: 19, interlineado: 24, antes: 0,
+    lineas: partirLineas("Observación del alumnado", 19, ANCHO_UTIL_PDF) });
+  if (subtitulo) {
+    bloques.push({ fuente: "F1", tam: 11.5, interlineado: 16, antes: 2, gris: true,
+      lineas: partirLineas(subtitulo, 11.5, ANCHO_UTIL_PDF) });
+  }
+  if (datos.length) {
+    var lineasDatos = [];
+    datos.forEach(function (p) {
+      partirLineas(p[0] + ": " + p[1], 11.5, ANCHO_UTIL_PDF).forEach(function (l) { lineasDatos.push(l); });
+    });
+    bloques.push({ fuente: "F1", tam: 11.5, interlineado: 17, antes: 14, lineas: lineasDatos });
+  }
+  var parrafos = String(texto || "").split(/\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+  parrafos.forEach(function (parrafo, idx) {
+    bloques.push({ fuente: "F1", tam: 12, interlineado: 19, antes: idx === 0 ? 16 : 10,
+      lineas: partirLineas(parrafo, 12, ANCHO_UTIL_PDF) });
+  });
+  return bloques;
+}
+
+function construirYDescargarPDF(bloques, nombreArchivo, mensaje) {
+  var ANCHO_PAG = 595.28, ALTO_PAG = 841.89, MARGEN = 56;
+
+  /* Reparto en páginas */
+  var paginas = [[]];
+  var y = ALTO_PAG - MARGEN;
+  bloques.forEach(function (bloque) {
+    var paginaActual = paginas[paginas.length - 1];
+    if (bloque.saltoAntes && paginaActual.length) {
+      paginas.push([]);
+      y = ALTO_PAG - MARGEN;
+    } else if (bloque.mantener && paginaActual.length &&
+        y - bloque.antes - bloque.interlineado * 2 < MARGEN) {
+      paginas.push([]);
+      y = ALTO_PAG - MARGEN;
+    } else {
+      y -= bloque.antes;
+    }
+    bloque.lineas.forEach(function (linea) {
+      if (y - bloque.interlineado < MARGEN) {
+        paginas.push([]);
+        y = ALTO_PAG - MARGEN;
+      }
+      y -= bloque.interlineado;
+      paginas[paginas.length - 1].push({
+        fuente: bloque.fuente, tam: bloque.tam, gris: bloque.gris, texto: linea, y: y
+      });
+    });
+  });
+
+  function flujoPagina(lineas) {
+    var ops = [];
+    lineas.forEach(function (l) {
+      ops.push("BT " + (l.gris ? "0.35 0.42 0.48 rg" : "0.08 0.12 0.16 rg") +
+        " /" + l.fuente + " " + l.tam + " Tf " + MARGEN + " " + l.y.toFixed(2) +
+        " Td (" + escaparPDF(l.texto) + ") Tj ET");
+    });
+    return ops.join("\n");
+  }
+
+  /* Objetos: 1 catálogo, 2 páginas, 3/4 fuentes, luego página+flujo por hoja */
+  var objetos = [];
+  var idsPaginas = paginas.map(function (_, i) { return 5 + i * 2; });
+  objetos[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objetos[2] = "<< /Type /Pages /Kids [" + idsPaginas.map(function (id) { return id + " 0 R"; }).join(" ") +
+    "] /Count " + paginas.length + " >>";
+  objetos[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objetos[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  paginas.forEach(function (lineas, i) {
+    var idPagina = 5 + i * 2, idFlujo = idPagina + 1;
+    objetos[idPagina] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + ANCHO_PAG + " " + ALTO_PAG +
+      "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + idFlujo + " 0 R >>";
+    var flujo = flujoPagina(lineas);
+    objetos[idFlujo] = "<< /Length " + flujo.length + " >>\nstream\n" + flujo + "\nendstream";
+  });
+
+  var pdf = "%PDF-1.4\n";
+  var offsets = [0];
+  for (var id = 1; id < objetos.length; id++) {
+    offsets[id] = pdf.length;
+    pdf += id + " 0 obj\n" + objetos[id] + "\nendobj\n";
+  }
+  var inicioXref = pdf.length;
+  pdf += "xref\n0 " + objetos.length + "\n";
+  pdf += "0000000000 65535 f \n";
+  for (var j = 1; j < objetos.length; j++) {
+    pdf += ("0000000000" + offsets[j]).slice(-10) + " 00000 n \n";
+  }
+  pdf += "trailer\n<< /Size " + objetos.length + " /Root 1 0 R >>\nstartxref\n" + inicioXref + "\n%%EOF";
+
+  var bytes = new Uint8Array(pdf.length);
+  for (var k = 0; k < pdf.length; k++) bytes[k] = pdf.charCodeAt(k) & 0xff;
+  descargarBlob(new Blob([bytes], { type: "application/pdf" }), nombreArchivo);
+  avisar(mensaje, true);
+  avisarImport(mensaje, "ok");
+}
+
+function generarPDF() {
+  var frases = seleccionadas();
+  if (!frases.length) return;
+  var nombre = slug($("f-nombre").value);
+  var archivo = "observacion" + (nombre ? "-" + nombre : "") + ".pdf";
+  construirYDescargarPDF(
+    bloquesObservacion($("f-evaluacion").value.trim(), datosCabecera(), frases.join("\n\n")),
+    archivo,
+    "PDF generado: se ha descargado «" + archivo + "».");
+}
+
+function datosDeAlumno(al) {
+  return [
+    ["Alumno/a", al.nombre],
+    ["Grupo", al.clase || estadoClase.clase],
+    ["Materia", estadoClase.materia],
+    ["Evaluación", estadoClase.evaluacion],
+    ["Nota", al.nota]
+  ].filter(function (p) { return p[1]; });
+}
+
+function generarPDFAlumno(al) {
+  sincronizarActivo();
+  var comentario = comentarioDeAlumno(al);
+  if (!comentario) return;
+  var nombre = slug(al.nombre);
+  var archivo = "observacion" + (nombre ? "-" + nombre : "") + ".pdf";
+  construirYDescargarPDF(
+    bloquesObservacion(estadoClase.evaluacion, datosDeAlumno(al), comentario),
+    archivo,
+    "PDF generado: se ha descargado «" + archivo + "».");
+}
+
+function generarPDFClase() {
+  sincronizarActivo();
+  if (!estadoClase.alumnos.length) return;
+  var subtitulo = [estadoClase.clase, estadoClase.materia, estadoClase.evaluacion]
+    .filter(Boolean).join(" · ");
+  var bloques = [];
+  bloques.push({ fuente: "F2", tam: 19, interlineado: 24, antes: 0,
+    lineas: partirLineas("Observaciones de la clase", 19, ANCHO_UTIL_PDF) });
+  if (subtitulo) {
+    bloques.push({ fuente: "F1", tam: 11.5, interlineado: 16, antes: 2, gris: true,
+      lineas: partirLineas(subtitulo, 11.5, ANCHO_UTIL_PDF) });
+  }
+  estadoClase.alumnos.forEach(function (al) {
+    var comentario = comentarioDeAlumno(al);
+    bloques.push({ fuente: "F2", tam: 13.5, interlineado: 18, antes: 20, mantener: true,
+      lineas: partirLineas(al.nombre || "Sin nombre", 13.5, ANCHO_UTIL_PDF) });
+    var meta = [al.clase || estadoClase.clase,
+      al.nota ? "Nota: " + al.nota : "",
+      al.terminado ? "Terminado" : (comentario ? "Con comentario" : "Sin comentario")]
+      .filter(Boolean).join(" · ");
+    bloques.push({ fuente: "F1", tam: 10.5, interlineado: 14, antes: 1, gris: true,
+      lineas: partirLineas(meta, 10.5, ANCHO_UTIL_PDF) });
+    bloques.push({ fuente: "F1", tam: 11.5, interlineado: 17.5, antes: 5, gris: !comentario,
+      lineas: partirLineas(comentario || "Sin comentario.", 11.5, ANCHO_UTIL_PDF) });
+  });
+  var archivo = nombreArchivoClase("observaciones", "pdf");
+  construirYDescargarPDF(bloques, archivo,
+    "PDF de toda la clase generado: se ha descargado «" + archivo + "» con " +
+    estadoClase.alumnos.length + " alumnos/as.");
+}
+$("btn-pdf-clase").addEventListener("click", generarPDFClase);
+
+$("btn-pdf").addEventListener("click", generarPDF);
+$("btn-pdf-movil").addEventListener("click", generarPDF);
+
+cargarEstado();
+actualizar();
+if (estadoClase.alumnos.length) {
+  avisarImport("Se ha recuperado la clase guardada en este navegador: " +
+    estadoClase.alumnos.length + " alumnos/as" +
+    (estadoClase.clase ? " de " + estadoClase.clase : "") + ".", "ok");
+}
+</script>
+</body>
+</html>
