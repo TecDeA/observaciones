@@ -47,6 +47,14 @@
     font-family:Georgia,"Times New Roman",serif; font-weight:600;
     font-size:clamp(1.7rem,4.5vw,2.5rem); line-height:1.15; margin:0 0 .5rem;
   }
+  .version-chip{
+    display:inline-flex; align-items:center; vertical-align:middle;
+    margin-left:.5rem; padding:.15rem .55rem; border-radius:999px;
+    font-family:system-ui, -apple-system, sans-serif;
+    font-size:.75rem; font-weight:600; letter-spacing:.02em;
+    background:var(--accent-soft); color:var(--accent-strong);
+    border:1px solid var(--line);
+  }
   header.intro p{margin:0; color:var(--muted); font-size:1.02rem}
 
   .pantallas-nav{
@@ -349,7 +357,7 @@
 
 <div class="wrap">
   <header class="intro">
-    <h1>Generador de observaciones</h1>
+    <h1>Generador de observaciones <span class="version-chip" id="sw-version-chip" hidden aria-label="Versión de la aplicación"></span></h1>
     <p>Importa tu clase desde JSON o Excel y genera los comentarios de todo el alumnado, o trabaja con un solo alumno/a: elige un nivel en cada sección que quieras incluir —o déjala fuera con «No incluir»— y descarga la observación en PDF.</p>
   </header>
 
@@ -2333,8 +2341,35 @@ try {
 </script>
 <script>
 if ('serviceWorker' in navigator) {
+  const pedirVersionSW = (worker) => {
+    if (!worker) return;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (e) => {
+      if (e.data && e.data.version) {
+        const chip = document.getElementById('sw-version-chip');
+        if (chip) {
+          chip.textContent = e.data.version;
+          chip.hidden = false;
+        }
+      }
+    };
+    worker.postMessage({ type: 'GET_VERSION' }, [channel.port2]);
+  };
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then((reg) => {
+        if (reg.active) pedirVersionSW(reg.active);
+        return navigator.serviceWorker.ready;
+      })
+      .then((reg) => {
+        if (reg && reg.active) pedirVersionSW(reg.active);
+      })
+      .catch(() => {});
+  });
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    pedirVersionSW(navigator.serviceWorker.controller);
   });
 }
 </script>
