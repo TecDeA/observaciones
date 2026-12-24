@@ -295,6 +295,21 @@
     .card,.hoja{padding:1rem .9rem}
   }
 
+  .card-acordeon-btn{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+    background:transparent; border:0; padding:0; text-align:left; cursor:pointer;
+    font-family:Georgia,serif; font-size:1.25rem; font-weight:600; color:var(--ink);
+    min-height:2.2rem;
+  }
+  .card-acordeon-btn .card-chevron{
+    width:1.2rem; height:1.2rem; flex:0 0 auto; color:var(--muted);
+    transition:transform .18s ease;
+  }
+  .card-acordeon-btn[aria-expanded="true"] .card-chevron{
+    transform:rotate(180deg); color:var(--accent-strong);
+  }
+  .card-acordeon-body[hidden]{display:none}
+  .card-acordeon-body{margin-top:.75rem}
   @media (prefers-reduced-motion: reduce){
     html{scroll-behavior:auto}
     .barra i{transition:none}
@@ -2375,6 +2390,63 @@ actualizarUISesion();
 cargarEstadoRemoto().catch((e) => console.error("Error cargando estado inicial de Firebase:", e));
 </script>
 <script>
+// Convertir todas las secciones de la pantalla principal en acordeones inicialmente replegados
+(function initAcordeonesPantallaPrincipal() {
+  const secciones = document.querySelectorAll("#pantalla-datos > section.card");
+  secciones.forEach((sec, idx) => {
+    const cab = sec.querySelector(":scope > .clase-cab");
+    const h2 = sec.querySelector(":scope > h2, :scope > .clase-cab > h2");
+    if (!h2) return;
+
+    const headerEl = cab || h2;
+    const body = document.createElement("div");
+    body.className = "card-acordeon-body";
+    body.id = `card-body-${idx}`;
+    body.hidden = true;
+
+    let next = headerEl.nextSibling;
+    while (next) {
+      const following = next.nextSibling;
+      body.appendChild(next);
+      next = following;
+    }
+    sec.appendChild(body);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "card-acordeon-btn";
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", body.id);
+
+    const label = document.createElement("span");
+    label.textContent = h2.textContent;
+    h2.textContent = "";
+    btn.appendChild(label);
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("card-chevron");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "m6 9 6 6 6-6");
+    svg.appendChild(path);
+    btn.appendChild(svg);
+
+    btn.addEventListener("click", () => {
+      const abierto = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", abierto ? "false" : "true");
+      body.hidden = abierto;
+    });
+
+    h2.appendChild(btn);
+  });
+})();
+
 if ('serviceWorker' in navigator) {
   const pedirVersionSW = (worker) => {
     if (!worker) return;
