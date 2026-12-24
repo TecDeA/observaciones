@@ -2862,7 +2862,21 @@ if (obsSelClaseEl && obsSelAlumnoEl) {
   obsSelAlumnoEl.addEventListener("change", () => {
     const id = obsSelAlumnoEl.value;
     if (!id) return;
+    const al = (estadoClase.alumnos || []).find((a) => a.id === id);
+    if (al) {
+      const obsLista = observacionesDeAlumno(al);
+      const obs = obsLista[0];
+      if (obs) {
+        obsActivaId = obs.id;
+        al.niveles = sanearNiveles(obs.niveles);
+        al.nota = obs.nota || "";
+        al.terminado = !!obs.terminado;
+        estadoClase.evaluacion = obs.etiqueta || "";
+        actualizarUIEtiqueta(obs.etiqueta || "");
+      }
+    }
     if (typeof activarAlumno === "function") activarAlumno(id);
+    if (typeof actualizar === "function") actualizar();
   });
 }
 
