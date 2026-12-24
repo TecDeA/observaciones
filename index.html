@@ -47,7 +47,30 @@
   :focus-visible{outline:3px solid var(--amber); outline-offset:2px; border-radius:6px}
 
   .wrap{max-width:1240px; margin:0 auto; padding:1.25rem 1rem 3rem}
-  header.intro{max-width:760px; margin:.5rem 0 1.2rem}
+  header.intro{max-width:100%; margin:.5rem 0 1.2rem; position:relative}
+  .intro-top{display:flex; align-items:flex-start; justify-content:space-between; gap:1rem}
+  .btn-ayuda{
+    display:inline-flex; align-items:center; gap:.35rem; flex:0 0 auto;
+    padding:.4rem .75rem; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:.86rem; font-weight:600;
+    min-height:2.25rem; box-shadow:var(--shadow);
+  }
+  .btn-ayuda:hover{background:var(--panel-2); border-color:var(--accent)}
+  .ayuda-panel{
+    margin-top:.75rem; padding:1rem 1.15rem; border-radius:var(--radius);
+    background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow);
+    font-size:.92rem; color:var(--ink);
+  }
+  .ayuda-panel[hidden]{display:none}
+  .ayuda-panel h3{margin:0 0 .45rem; font-size:1rem; font-family:Georgia,serif}
+  .ayuda-panel ul{margin:0; padding-left:1.2rem}
+  .ayuda-panel li{margin:.25rem 0}
+  .alumnado-controles{
+    display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-bottom:.9rem;
+  }
+  @media (max-width:680px){ .alumnado-controles{grid-template-columns:1fr} }
+  .alumnado-controles .fila{display:flex; gap:.45rem}
+  .alumnado-controles input{flex:1; min-width:0}
   header.intro h1{
     font-family:Georgia,"Times New Roman",serif; font-weight:600;
     font-size:clamp(1.7rem,4.5vw,2.5rem); line-height:1.15; margin:0 0 .5rem;
@@ -388,8 +411,25 @@
 
 <div class="wrap">
   <header class="intro">
-    <h1>Generador de observaciones <span class="version-chip" id="sw-version-chip" hidden aria-label="Versión de la aplicación"></span></h1>
-    <p>Importa tu clase desde JSON o Excel y genera los comentarios de todo el alumnado, o trabaja con un solo alumno/a: elige un nivel en cada sección que quieras incluir —o déjala fuera con «No incluir»— y descarga la observación en PDF.</p>
+    <div class="intro-top">
+      <div>
+        <h1>Generador de observaciones <span class="version-chip" id="sw-version-chip" hidden aria-label="Versión de la aplicación"></span></h1>
+        <p>Importa tu clase desde JSON o Excel y genera los comentarios de todo el alumnado, o trabaja con un solo alumno/a: elige un nivel en cada sección que quieras incluir —o déjala fuera con «No incluir»— y descarga la observación en PDF.</p>
+      </div>
+      <button type="button" class="btn-ayuda" id="btn-ayuda" aria-expanded="false" aria-controls="ayuda-panel" title="Ayuda rápida">
+        <span aria-hidden="true">?</span>
+        <span>Ayuda</span>
+      </button>
+    </div>
+    <div class="ayuda-panel" id="ayuda-panel" hidden>
+      <h3>Guía rápida</h3>
+      <ul>
+        <li><strong>Gestión de la clase:</strong> importa tu listado desde Excel, CSV o JSON, o descarga el PDF de toda la clase.</li>
+        <li><strong>Alumnado de la clase:</strong> crea nuevas clases, añade o quita alumnado, filtra por clase y pulsa <em>Editar</em> en cualquier alumno/a.</li>
+        <li><strong>Observaciones:</strong> selecciona el nivel en cada apartado y descarga el PDF individual.</li>
+        <li><strong>Guardado automático:</strong> todos los cambios se sincronizan automáticamente con Firebase.</li>
+      </ul>
+    </div>
   </header>
 
   <div class="topbar-sesion" id="topbar-sesion">
@@ -518,6 +558,22 @@
 
   <section class="card alumnado-panel" aria-labelledby="alumnado-titulo">
     <h2 id="alumnado-titulo">Alumnado de la clase</h2>
+    <div class="alumnado-controles">
+      <div class="campo">
+        <label for="nueva-clase-nombre">Añadir nueva clase</label>
+        <div class="fila">
+          <input type="text" id="nueva-clase-nombre" autocomplete="off" placeholder="Ej.: 3.º ESO A">
+          <button type="button" class="btn small" id="btn-nueva-clase">Crear clase</button>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="alumnado-nuevo-nombre">Añadir alumno/a a la clase</label>
+        <div class="fila">
+          <input type="text" id="alumnado-nuevo-nombre" autocomplete="off" placeholder="Nombre y apellidos">
+          <button type="button" class="btn small" id="btn-alumnado-anadir">Añadir</button>
+        </div>
+      </div>
+    </div>
     <div id="filtro-clase-wrap" class="campo" style="margin-bottom:.75rem" hidden>
       <label class="campo">Seleccionar clase
         <select id="filtro-clase"></select>
@@ -1134,7 +1190,7 @@ function renderClase() {
 
   var filtroWrap = $("filtro-clase-wrap");
   var filtroSelect = $("filtro-clase");
-  var clasesDistintas = [];
+  var clasesDistintas = Array.isArray(estadoClase.clasesExtra) ? estadoClase.clasesExtra.slice() : [];
   alumnos.forEach(function (al) {
     var c = (al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase";
     if (clasesDistintas.indexOf(c) === -1) clasesDistintas.push(c);
@@ -2487,6 +2543,63 @@ const filtroClaseEl = document.getElementById("filtro-clase");
 if (filtroClaseEl) {
   filtroClaseEl.addEventListener("change", () => {
     if (typeof renderListaAlumnos === "function") renderListaAlumnos();
+  });
+}
+
+// Ayuda rápida superior derecha
+const btnAyudaEl = document.getElementById("btn-ayuda");
+const panelAyudaEl = document.getElementById("ayuda-panel");
+if (btnAyudaEl && panelAyudaEl) {
+  btnAyudaEl.addEventListener("click", () => {
+    const abierto = btnAyudaEl.getAttribute("aria-expanded") === "true";
+    btnAyudaEl.setAttribute("aria-expanded", abierto ? "false" : "true");
+    panelAyudaEl.hidden = abierto;
+  });
+}
+
+// Crear nueva clase desde Alumnado de la clase
+const btnNuevaClaseEl = document.getElementById("btn-nueva-clase");
+const inputNuevaClaseEl = document.getElementById("nueva-clase-nombre");
+if (btnNuevaClaseEl && inputNuevaClaseEl) {
+  btnNuevaClaseEl.addEventListener("click", () => {
+    const nombre = inputNuevaClaseEl.value.trim();
+    if (!nombre) return;
+    if (!Array.isArray(estadoClase.clasesExtra)) estadoClase.clasesExtra = [];
+    if (!estadoClase.clasesExtra.includes(nombre)) estadoClase.clasesExtra.push(nombre);
+    estadoClase.clase = nombre;
+    inputNuevaClaseEl.value = "";
+    guardarEstado();
+    renderListaAlumnos();
+    if (filtroClaseEl) {
+      filtroClaseEl.value = nombre;
+      renderListaAlumnos();
+    }
+  });
+}
+
+// Añadir alumno/a directamente a la clase seleccionada
+const btnAlumnadoAnadirEl = document.getElementById("btn-alumnado-anadir");
+const inputAlumnadoNombreEl = document.getElementById("alumnado-nuevo-nombre");
+if (btnAlumnadoAnadirEl && inputAlumnadoNombreEl) {
+  const anadirEnClase = () => {
+    const nombre = inputAlumnadoNombreEl.value.trim();
+    if (!nombre) return;
+    const claseActual = (filtroClaseEl && filtroClaseEl.value) ? filtroClaseEl.value : (estadoClase.clase || "Sin clase");
+    estadoClase.alumnos.push({
+      id: "al-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+      nombre,
+      clase: claseActual,
+      nota: "",
+      niveles: {},
+      terminado: false
+    });
+    inputAlumnadoNombreEl.value = "";
+    guardarEstado();
+    renderListaAlumnos();
+  };
+  btnAlumnadoAnadirEl.addEventListener("click", anadirEnClase);
+  inputAlumnadoNombreEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); anadirEnClase(); }
   });
 }
 
