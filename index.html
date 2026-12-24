@@ -71,6 +71,39 @@
   @media (max-width:680px){ .alumnado-controles{grid-template-columns:1fr} }
   .alumnado-controles .fila{display:flex; gap:.45rem}
   .alumnado-controles input{flex:1; min-width:0}
+  .clases-registradas{display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0 1rem}
+  .clase-chip{
+    display:inline-flex; align-items:center; gap:.45rem;
+    padding:.4rem .75rem; border-radius:999px;
+    background:var(--panel-2); border:1px solid var(--line);
+    font-size:.86rem; font-weight:600; cursor:pointer;
+  }
+  .clase-chip:hover{border-color:var(--accent); color:var(--accent-strong)}
+  .clase-chip .clase-count{
+    background:var(--accent-soft); color:var(--accent-strong);
+    padding:.1rem .45rem; border-radius:999px; font-size:.78rem;
+  }
+  .obs-etiquetas-bar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:.45rem;
+    margin-bottom:1rem; padding:.75rem .9rem;
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  }
+  .obs-etiquetas-bar .lbl{font-size:.86rem; font-weight:700; color:var(--muted); margin-right:.25rem}
+  .etiqueta-pill{
+    padding:.35rem .7rem; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel-2); font-size:.84rem; font-weight:600; cursor:pointer; min-height:2rem;
+  }
+  .etiqueta-pill.activa{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .obs-etiquetas-bar input{
+    flex:1; min-width:140px; padding:.3rem .6rem; border-radius:8px;
+    border:1px solid var(--line); background:var(--panel-2); font-size:.85rem;
+  }
+  .alumno-obs-chips{display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.35rem}
+  .obs-chip-btn{
+    padding:.2rem .55rem; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel-2); font-size:.78rem; font-weight:600; cursor:pointer; min-height:1.7rem;
+  }
+  .obs-chip-btn:hover{border-color:var(--accent); color:var(--accent-strong)}
   header.intro h1{
     font-family:Georgia,"Times New Roman",serif; font-weight:600;
     font-size:clamp(1.7rem,4.5vw,2.5rem); line-height:1.15; margin:0 0 .5rem;
@@ -490,7 +523,7 @@
 
   <section class="card clase-panel" aria-labelledby="clase-titulo">
     <div class="clase-cab">
-      <h2 id="clase-titulo">Gestión de la clase</h2>
+      <h2 id="clase-titulo">Gestión de clases</h2>
       <span class="guardado">Guardado en este navegador</span>
     </div>
     <p class="hint">Importa el listado de alumnado desde un archivo JSON, Excel (.xlsx/.xls) o CSV indicando la clase, o pega los nombres a mano. Después pulsa «Editar» en cada alumno/a para elegir sus niveles en las 13 secciones de abajo, ponle la nota y genera su comentario sin perder lo de los demás. También puedes aplicar la selección actual a toda la clase de una vez.</p>
@@ -544,6 +577,17 @@
 
     <p class="estado-import" id="estado-import" role="status" aria-live="polite"></p>
 
+    <div class="alumnado-controles" style="margin-top:.75rem">
+      <div class="campo">
+        <label for="nueva-clase-nombre">Añadir nueva clase</label>
+        <div class="fila">
+          <input type="text" id="nueva-clase-nombre" autocomplete="off" placeholder="Ej.: 3.º ESO A">
+          <button type="button" class="btn small" id="btn-nueva-clase">Crear clase</button>
+        </div>
+      </div>
+    </div>
+    <div id="lista-clases-registradas" class="clases-registradas"></div>
+
     <div class="acciones-clase">
       <button type="button" class="btn principal small" id="btn-pdf-clase" disabled>PDF de toda la clase</button>
       <button type="button" class="btn small" id="btn-exportar-csv" disabled>Exportar CSV</button>
@@ -558,14 +602,7 @@
 
   <section class="card alumnado-panel" aria-labelledby="alumnado-titulo">
     <h2 id="alumnado-titulo">Alumnado de la clase</h2>
-    <div class="alumnado-controles">
-      <div class="campo">
-        <label for="nueva-clase-nombre">Añadir nueva clase</label>
-        <div class="fila">
-          <input type="text" id="nueva-clase-nombre" autocomplete="off" placeholder="Ej.: 3.º ESO A">
-          <button type="button" class="btn small" id="btn-nueva-clase">Crear clase</button>
-        </div>
-      </div>
+    <div class="alumnado-controles" style="grid-template-columns:1fr">
       <div class="campo">
         <label for="alumnado-nuevo-nombre">Añadir alumno/a a la clase</label>
         <div class="fila">
@@ -609,6 +646,14 @@
         <span class="cifra"><b id="cuenta">0</b> de 13 secciones incluidas</span>
         <span class="barra" aria-hidden="true"><i id="barra-relleno"></i></span>
         <span class="nota" id="progreso-nota">Elige al menos una frase para generar el PDF.</span>
+      </div>
+
+      <div class="obs-etiquetas-bar" id="obs-etiqueta-bar" aria-label="Etiqueta de evaluación o momento">
+        <span class="lbl">Evaluación / momento:</span>
+        <button type="button" class="etiqueta-pill" data-etiqueta="Primera">Primera</button>
+        <button type="button" class="etiqueta-pill" data-etiqueta="Segunda">Segunda</button>
+        <button type="button" class="etiqueta-pill" data-etiqueta="Ordinaria">Ordinaria</button>
+        <input type="text" id="obs-etiqueta-custom" autocomplete="off" placeholder="Otro momento (ej. Inicial, Recuperación)">
       </div>
 
       <div id="secciones"></div>
@@ -1005,6 +1050,7 @@ $("btn-limpiar").addEventListener("click", function () {
    De momento se persiste en localStorage y se exporta a CSV/JSON. */
 var CLAVE_GUARDADO = "generador-observaciones-clase-v1";
 var estadoClase = { clase: "", materia: "", evaluacion: "", activoId: null, alumnos: [] };
+var obsActivaId = null;
 var omitirRenderClase = false;
 var suprimirGuardado = false;
 var copiaDeshacer = null;
@@ -1028,6 +1074,31 @@ function sanearNiveles(niveles) {
     });
   }
   return salida;
+}
+function observacionesDeAlumno(al) {
+  if (!Array.isArray(al.observaciones)) {
+    al.observaciones = [{
+      id: nuevoId(),
+      etiqueta: estadoClase.evaluacion || "Primera",
+      niveles: sanearNiveles(al.niveles),
+      nota: al.nota || "",
+      terminado: !!al.terminado
+    }];
+  }
+  return al.observaciones;
+}
+
+function actualizarUIEtiqueta(etiqueta) {
+  var val = (etiqueta || "").trim();
+  document.querySelectorAll("#obs-etiqueta-bar .etiqueta-pill").forEach(function (btn) {
+    btn.classList.toggle("activa", btn.getAttribute("data-etiqueta") === val);
+  });
+  var custom = $("obs-etiqueta-custom");
+  if (custom) {
+    var esPreset = ["Primera", "Segunda", "Ordinaria"].indexOf(val) !== -1;
+    custom.value = esPreset ? "" : val;
+  }
+  if ($("f-evaluacion")) $("f-evaluacion").value = val;
 }
 function comentarioDeAlumno(al) {
   var partes = [];
@@ -1195,6 +1266,44 @@ function renderClase() {
     var c = (al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase";
     if (clasesDistintas.indexOf(c) === -1) clasesDistintas.push(c);
   });
+
+  var listaClasesEl = $("lista-clases-registradas");
+  if (listaClasesEl) {
+    listaClasesEl.innerHTML = "";
+    clasesDistintas.forEach(function (c) {
+      var count = alumnos.filter(function (al) {
+        return ((al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase") === c;
+      }).length;
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "clase-chip";
+      var spanNombre = document.createElement("span");
+      spanNombre.textContent = c;
+      var spanCount = document.createElement("span");
+      spanCount.className = "clase-count";
+      spanCount.textContent = count + (count === 1 ? " alumno/a" : " alumnos/as");
+      chip.appendChild(spanNombre);
+      chip.appendChild(spanCount);
+      chip.addEventListener("click", function () {
+        var sel = $("filtro-clase");
+        if (sel) {
+          sel.value = c;
+          renderListaAlumnos();
+        }
+        var alumnadoPanel = document.querySelector(".alumnado-panel");
+        if (alumnadoPanel) {
+          var btn = alumnadoPanel.querySelector(".card-acordeon-btn");
+          var body = alumnadoPanel.querySelector(".card-acordeon-body");
+          if (btn && body && body.hidden) {
+            btn.setAttribute("aria-expanded", "true");
+            body.hidden = false;
+          }
+          alumnadoPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+      listaClasesEl.appendChild(chip);
+    });
+  }
 
   var claseSeleccionada = "";
   if (filtroWrap && filtroSelect) {
@@ -2600,6 +2709,47 @@ if (btnAlumnadoAnadirEl && inputAlumnadoNombreEl) {
   btnAlumnadoAnadirEl.addEventListener("click", anadirEnClase);
   inputAlumnadoNombreEl.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); anadirEnClase(); }
+  });
+}
+
+// Etiquetas de evaluación / momento en Observaciones
+document.querySelectorAll("#obs-etiqueta-bar .etiqueta-pill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const et = btn.getAttribute("data-etiqueta") || "";
+    estadoClase.evaluacion = et;
+    const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+    if (activo) {
+      const obsLista = observacionesDeAlumno(activo);
+      const obs = obsLista.find((o) => o.id === obsActivaId) || obsLista[0];
+      if (obs) {
+        obs.etiqueta = et;
+        obsActivaId = obs.id;
+      }
+    }
+    actualizarUIEtiqueta(et);
+    guardarEstado();
+    if (typeof actualizar === "function") actualizar();
+  });
+});
+
+const inputEtiquetaCustom = document.getElementById("obs-etiqueta-custom");
+if (inputEtiquetaCustom) {
+  inputEtiquetaCustom.addEventListener("input", () => {
+    const et = inputEtiquetaCustom.value.trim();
+    estadoClase.evaluacion = et;
+    const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+    if (activo) {
+      const obsLista = observacionesDeAlumno(activo);
+      const obs = obsLista.find((o) => o.id === obsActivaId) || obsLista[0];
+      if (obs) {
+        obs.etiqueta = et;
+        obsActivaId = obs.id;
+      }
+    }
+    document.querySelectorAll("#obs-etiqueta-bar .etiqueta-pill").forEach((b) => b.classList.remove("activa"));
+    if ($("f-evaluacion")) $("f-evaluacion").value = et;
+    guardarEstado();
+    if (typeof actualizar === "function") actualizar();
   });
 }
 
