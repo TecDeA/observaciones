@@ -450,7 +450,7 @@
 
   <section class="card clase-panel" aria-labelledby="clase-titulo">
     <div class="clase-cab">
-      <h2 id="clase-titulo">Clase completa</h2>
+      <h2 id="clase-titulo">Gestión de la clase</h2>
       <span class="guardado">Guardado en este navegador</span>
     </div>
     <p class="hint">Importa el listado de alumnado desde un archivo JSON, Excel (.xlsx/.xls) o CSV indicando la clase, o pega los nombres a mano. Después pulsa «Editar» en cada alumno/a para elegir sus niveles en las 13 secciones de abajo, ponle la nota y genera su comentario sin perder lo de los demás. También puedes aplicar la selección actual a toda la clase de una vez.</p>
@@ -504,9 +504,6 @@
 
     <p class="estado-import" id="estado-import" role="status" aria-live="polite"></p>
 
-    <p class="resumen-clase" id="resumen-clase"></p>
-    <div id="lista-alumnos"></div>
-
     <div class="acciones-clase">
       <button type="button" class="btn principal small" id="btn-pdf-clase" disabled>PDF de toda la clase</button>
       <button type="button" class="btn small" id="btn-exportar-csv" disabled>Exportar CSV</button>
@@ -519,37 +516,34 @@
     <p class="nota-guardado">La clase, el alumnado, los niveles, las notas y los comentarios se guardan automáticamente en este navegador y se recuperan al recargar; no se sincronizan con ningún servidor. El CSV y el JSON exportados (clase, alumno/a, nota, nivel elegido en cada sección y comentario final) están listos para importarlos en Google Sheets, y la estructura queda preparada para guardarlos allí más adelante.</p>
   </section>
 
-      <section class="card datos" id="editor" aria-labelledby="datos-titulo">
-        <h2 id="datos-titulo">Datos para la cabecera</h2>
-        <p class="hint">Todos opcionales: solo aparecerán en el PDF los que rellenes.</p>
-        <div class="editando" id="editando" hidden>
-          <span id="editando-texto"></span>
-          <button type="button" id="btn-desvincular">Trabajar sin vincular a la clase</button>
-        </div>
-        <div class="campos">
-          <label class="campo">Nombre del alumno/a
-            <input type="text" id="f-nombre" autocomplete="off" placeholder="Ej.: Lucía García Pérez">
-          </label>
-          <label class="campo">Grupo
-            <input type="text" id="f-grupo" autocomplete="off" placeholder="Ej.: 2.º ESO B">
-          </label>
-          <label class="campo">Materia
-            <input type="text" id="f-materia" autocomplete="off" placeholder="Ej.: Tecnología">
-          </label>
-          <label class="campo">Evaluación
-            <select id="f-evaluacion">
-              <option value="">Sin indicar</option>
-              <option>Primera evaluación</option>
-              <option>Segunda evaluación</option>
-              <option>Tercera evaluación</option>
-              <option>Evaluación final</option>
-            </select>
-          </label>
-          <label class="campo">Nota <span>(opcional)</span>
-            <input type="text" id="f-nota" autocomplete="off" inputmode="decimal" placeholder="Ej.: 4,5">
-          </label>
-        </div>
-      </section>
+  <section class="card alumnado-panel" aria-labelledby="alumnado-titulo">
+    <h2 id="alumnado-titulo">Alumnado de la clase</h2>
+    <div id="filtro-clase-wrap" class="campo" style="margin-bottom:.75rem" hidden>
+      <label class="campo">Seleccionar clase
+        <select id="filtro-clase"></select>
+      </label>
+    </div>
+    <p class="resumen-clase" id="resumen-clase"></p>
+    <div id="lista-alumnos"></div>
+  </section>
+
+  <div id="editor" hidden aria-hidden="true">
+    <div class="editando" id="editando" hidden>
+      <span id="editando-texto"></span>
+      <button type="button" id="btn-desvincular"></button>
+    </div>
+    <input type="text" id="f-nombre">
+    <input type="text" id="f-grupo">
+    <input type="text" id="f-materia">
+    <select id="f-evaluacion">
+      <option value="">Sin indicar</option>
+      <option>Primera evaluación</option>
+      <option>Segunda evaluación</option>
+      <option>Tercera evaluación</option>
+      <option>Evaluación final</option>
+    </select>
+    <input type="text" id="f-nota">
+  </div>
   </div>
 
   <div id="pantalla-observaciones" class="pantalla" role="tabpanel" aria-labelledby="tab-observaciones" hidden>
@@ -1138,9 +1132,51 @@ function renderClase() {
     .forEach(function (id) { $(id).disabled = alumnos.length === 0; });
   $("btn-deshacer").disabled = !copiaDeshacer;
 
+  var filtroWrap = $("filtro-clase-wrap");
+  var filtroSelect = $("filtro-clase");
+  var clasesDistintas = [];
+  alumnos.forEach(function (al) {
+    var c = (al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase";
+    if (clasesDistintas.indexOf(c) === -1) clasesDistintas.push(c);
+  });
+
+  var claseSeleccionada = "";
+  if (filtroWrap && filtroSelect) {
+    if (clasesDistintas.length > 1) {
+      var prev = filtroSelect.value;
+      filtroSelect.innerHTML = "";
+      var optTodas = document.createElement("option");
+      optTodas.value = "";
+      optTodas.textContent = "Todas las clases (" + alumnos.length + ")";
+      filtroSelect.appendChild(optTodas);
+      clasesDistintas.forEach(function (c) {
+        var opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        filtroSelect.appendChild(opt);
+      });
+      if (prev && clasesDistintas.indexOf(prev) !== -1) {
+        filtroSelect.value = prev;
+        claseSeleccionada = prev;
+      } else {
+        filtroSelect.value = "";
+      }
+      filtroWrap.hidden = false;
+    } else {
+      filtroWrap.hidden = true;
+      filtroSelect.value = "";
+    }
+  }
+
+  var alumnosVisibles = claseSeleccionada
+    ? alumnos.filter(function (al) {
+        return ((al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase") === claseSeleccionada;
+      })
+    : alumnos;
+
   var lista = $("lista-alumnos");
   lista.innerHTML = "";
-  if (!alumnos.length) {
+  if (!alumnosVisibles.length) {
     var vacio = document.createElement("div");
     vacio.className = "lista-vacia";
     vacio.textContent = "Todavía no hay alumnado importado. Importa un archivo JSON, Excel o CSV, pega los nombres o añade un alumno/a suelto.";
@@ -1148,7 +1184,7 @@ function renderClase() {
     return;
   }
 
-  alumnos.forEach(function (al) {
+  alumnosVisibles.forEach(function (al) {
     var comentario = comentarioDeAlumno(al);
     var nSec = seccionesDeAlumno(al);
     var fila = document.createElement("div");
@@ -2446,6 +2482,13 @@ cargarEstadoRemoto().catch((e) => console.error("Error cargando estado inicial d
     h2.appendChild(btn);
   });
 })();
+
+const filtroClaseEl = document.getElementById("filtro-clase");
+if (filtroClaseEl) {
+  filtroClaseEl.addEventListener("change", () => {
+    if (typeof renderListaAlumnos === "function") renderListaAlumnos();
+  });
+}
 
 if ('serviceWorker' in navigator) {
   const pedirVersionSW = (worker) => {
