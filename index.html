@@ -352,7 +352,7 @@
   }
 
   .card-acordeon-btn{
-    width:100%; display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+    width:100%; display:flex; align-items:center; justify-content:flex-start; gap:.45rem;
     background:transparent; border:0; padding:0; text-align:left; cursor:pointer;
     font-family:Georgia,serif; font-size:1.25rem; font-weight:600; color:var(--ink);
     min-height:2.2rem;
@@ -524,7 +524,6 @@
   <section class="card clase-panel" aria-labelledby="clase-titulo">
     <div class="clase-cab">
       <h2 id="clase-titulo">Gestión de clases</h2>
-      <span class="guardado">Guardado en este navegador</span>
     </div>
     <p class="hint">Importa el listado de alumnado desde un archivo JSON, Excel (.xlsx/.xls) o CSV indicando la clase, o pega los nombres a mano. Después pulsa «Editar» en cada alumno/a para elegir sus niveles en las 13 secciones de abajo, ponle la nota y genera su comentario sin perder lo de los demás. También puedes aplicar la selección actual a toda la clase de una vez.</p>
 
@@ -611,7 +610,7 @@
         </div>
       </div>
     </div>
-    <div id="filtro-clase-wrap" class="campo" style="margin-bottom:.75rem" hidden>
+    <div id="filtro-clase-wrap" class="campo" style="margin-bottom:.75rem">
       <label class="campo">Seleccionar clase
         <select id="filtro-clase"></select>
       </label>
@@ -1313,30 +1312,25 @@ function renderClase() {
 
   var claseSeleccionada = "";
   if (filtroWrap && filtroSelect) {
-    if (clasesDistintas.length > 1) {
-      var prev = filtroSelect.value;
-      filtroSelect.innerHTML = "";
-      var optTodas = document.createElement("option");
-      optTodas.value = "";
-      optTodas.textContent = "Todas las clases (" + alumnos.length + ")";
-      filtroSelect.appendChild(optTodas);
-      clasesDistintas.forEach(function (c) {
-        var opt = document.createElement("option");
-        opt.value = c;
-        opt.textContent = c;
-        filtroSelect.appendChild(opt);
-      });
-      if (prev && clasesDistintas.indexOf(prev) !== -1) {
-        filtroSelect.value = prev;
-        claseSeleccionada = prev;
-      } else {
-        filtroSelect.value = "";
-      }
-      filtroWrap.hidden = false;
+    var prev = filtroSelect.value;
+    filtroSelect.innerHTML = "";
+    var optTodas = document.createElement("option");
+    optTodas.value = "";
+    optTodas.textContent = "Todas las clases (" + alumnos.length + ")";
+    filtroSelect.appendChild(optTodas);
+    clasesDistintas.forEach(function (c) {
+      var opt = document.createElement("option");
+      opt.value = c;
+      opt.textContent = c;
+      filtroSelect.appendChild(opt);
+    });
+    if (prev && clasesDistintas.indexOf(prev) !== -1) {
+      filtroSelect.value = prev;
+      claseSeleccionada = prev;
     } else {
-      filtroWrap.hidden = true;
       filtroSelect.value = "";
     }
+    filtroWrap.hidden = false;
   }
 
   var alumnosVisibles = claseSeleccionada
@@ -1378,6 +1372,53 @@ function renderClase() {
       .filter(Boolean).join(" · ");
     meta.appendChild(metaTexto);
     main.appendChild(nombre); main.appendChild(meta);
+    var obsLista = observacionesDeAlumno(al);
+    var obsChips = document.createElement("div");
+    obsChips.className = "alumno-obs-chips";
+    obsLista.forEach(function (obs) {
+      var chipBtn = document.createElement("button");
+      chipBtn.type = "button";
+      chipBtn.className = "obs-chip-btn";
+      chipBtn.textContent = obs.etiqueta || "Sin etiqueta";
+      chipBtn.title = "Editar observación: " + (obs.etiqueta || "Sin etiqueta");
+      chipBtn.addEventListener("click", function () {
+        obsActivaId = obs.id;
+        al.niveles = sanearNiveles(obs.niveles);
+        al.nota = obs.nota || "";
+        al.terminado = !!obs.terminado;
+        estadoClase.evaluacion = obs.etiqueta || "";
+        actualizarUIEtiqueta(obs.etiqueta || "");
+        activarAlumno(al.id);
+        mostrarPantalla("observaciones");
+      });
+      obsChips.appendChild(chipBtn);
+    });
+    var addObsBtn = document.createElement("button");
+    addObsBtn.type = "button";
+    addObsBtn.className = "obs-chip-btn";
+    addObsBtn.textContent = "+ Obs.";
+    addObsBtn.title = "Añadir nueva observación";
+    addObsBtn.addEventListener("click", function () {
+      var nuevaObs = {
+        id: nuevoId(),
+        etiqueta: "Segunda",
+        niveles: nivelesVacios(),
+        nota: "",
+        terminado: false
+      };
+      obsLista.push(nuevaObs);
+      obsActivaId = nuevaObs.id;
+      al.niveles = nivelesVacios();
+      al.nota = "";
+      al.terminado = false;
+      estadoClase.evaluacion = nuevaObs.etiqueta;
+      actualizarUIEtiqueta(nuevaObs.etiqueta);
+      guardarEstado();
+      activarAlumno(al.id);
+      mostrarPantalla("observaciones");
+    });
+    obsChips.appendChild(addObsBtn);
+    main.appendChild(obsChips);
     fila.appendChild(main);
 
     var notaLabel = document.createElement("label");
