@@ -648,6 +648,12 @@
         <span class="nota" id="progreso-nota">Elige al menos una frase para generar el PDF.</span>
       </div>
 
+      <div class="obs-etiquetas-bar" id="obs-selector-alumno-bar" aria-label="Seleccionar clase y alumno">
+        <span class="lbl">Alumno/a:</span>
+        <select id="obs-sel-clase" aria-label="Clase"></select>
+        <select id="obs-sel-alumno" aria-label="Alumno o alumna"></select>
+      </div>
+
       <div class="obs-etiquetas-bar" id="obs-etiqueta-bar" aria-label="Etiqueta de evaluación o momento">
         <span class="lbl">Evaluación / momento:</span>
         <button type="button" class="etiqueta-pill" data-etiqueta="Primera">Primera</button>
@@ -2712,10 +2718,11 @@ if (btnAlumnadoAnadirEl && inputAlumnadoNombreEl) {
   });
 }
 
-// Etiquetas de evaluación / momento en Observaciones
+// Etiquetas de evaluación / momento en Observaciones (permite desactivar pulsando de nuevo)
 document.querySelectorAll("#obs-etiqueta-bar .etiqueta-pill").forEach((btn) => {
   btn.addEventListener("click", () => {
-    const et = btn.getAttribute("data-etiqueta") || "";
+    const yaActiva = btn.classList.contains("activa");
+    const et = yaActiva ? "" : (btn.getAttribute("data-etiqueta") || "");
     estadoClase.evaluacion = et;
     const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
     if (activo) {
@@ -2731,6 +2738,98 @@ document.querySelectorAll("#obs-etiqueta-bar .etiqueta-pill").forEach((btn) => {
     if (typeof actualizar === "function") actualizar();
   });
 });
+
+// Selector de clase y alumno en la pantalla de Observaciones
+function actualizarSelectoresObservaciones() {
+  const selClase = document.getElementById("obs-sel-clase");
+  const selAlumno = document.getElementById("obs-sel-alumno");
+  if (!selClase || !selAlumno || typeof estadoClase === "undefined") return;
+
+  const alumnos = estadoClase.alumnos || [];
+  const clases = Array.isArray(estadoClase.clasesExtra) ? estadoClase.clasesExtra.slice() : [];
+  alumnos.forEach((al) => {
+    const c = (al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase";
+    if (!clases.includes(c)) clases.push(c);
+  });
+
+  const prevClase = selClase.value;
+  selClase.innerHTML = "";
+  const optTodas = document.createElement("option");
+  optTodas.value = "";
+  optTodas.textContent = "Todas las clases";
+  selClase.appendChild(optTodas);
+  clases.forEach((c) => {
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    selClase.appendChild(opt);
+  });
+
+  const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+  if (activo) {
+    const cAct = (activo.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase";
+    if (clases.includes(cAct)) selClase.value = cAct;
+  } else if (prevClase && clases.includes(prevClase)) {
+    selClase.value = prevClase;
+  }
+
+  const claseFiltro = selClase.value;
+  const filtrados = claseFiltro
+    ? alumnos.filter((al) => ((al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase") === claseFiltro)
+    : alumnos;
+
+  selAlumno.innerHTML = "";
+  const optNone = document.createElement("option");
+  optNone.value = "";
+  optNone.textContent = filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en esta clase";
+  selAlumno.appendChild(optNone);
+
+  filtrados.forEach((al) => {
+    const opt = document.createElement("option");
+    opt.value = al.id;
+    opt.textContent = al.nombre || "Sin nombre";
+    selAlumno.appendChild(opt);
+  });
+
+  if (activo && filtrados.some((al) => al.id === activo.id)) {
+    selAlumno.value = activo.id;
+  }
+}
+
+const obsSelClaseEl = document.getElementById("obs-sel-clase");
+const obsSelAlumnoEl = document.getElementById("obs-sel-alumno");
+if (obsSelClaseEl && obsSelAlumnoEl) {
+  obsSelClaseEl.addEventListener("change", () => {
+    const claseFiltro = obsSelClaseEl.value;
+    const alumnos = estadoClase.alumnos || [];
+    const filtrados = claseFiltro
+      ? alumnos.filter((al) => ((al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase") === claseFiltro)
+      : alumnos;
+    obsSelAlumnoEl.innerHTML = "";
+    const optNone = document.createElement("option");
+    optNone.value = "";
+    optNone.textContent = filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en esta clase";
+    obsSelAlumnoEl.appendChild(optNone);
+    filtrados.forEach((al) => {
+      const opt = document.createElement("option");
+      opt.value = al.id;
+      opt.textContent = al.nombre || "Sin nombre";
+      obsSelAlumnoEl.appendChild(opt);
+    });
+  });
+
+  obsSelAlumnoEl.addEventListener("change", () => {
+    const id = obsSelAlumnoEl.value;
+    if (!id) return;
+    if (typeof activarAlumno === "function") activarAlumno(id);
+  });
+}
+
+const tabObsEl = document.getElementById("tab-observaciones");
+if (tabObsEl) {
+  tabObsEl.addEventListener("click", actualizarSelectoresObservaciones);
+}
+actualizarSelectoresObservaciones();
 
 const inputEtiquetaCustom = document.getElementById("obs-etiqueta-custom");
 if (inputEtiquetaCustom) {
