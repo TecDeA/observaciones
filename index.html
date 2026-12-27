@@ -469,6 +469,7 @@
     <label class="curso-wrap">Curso:
       <select id="fb-curso" aria-label="Curso académico"></select>
     </label>
+    <button type="button" class="btn small" id="btn-gestion-cursos" hidden>Cursos</button>
     <div class="sesion-info">
       <span class="sesion-badge" id="sesion-usuario">Sin sesión</span>
       <button type="button" class="btn small" id="btn-admin-usuarios" hidden>Usuarios</button>
@@ -519,6 +520,30 @@
       <p class="estado-import" id="adm-estado" role="status" aria-live="polite"></p>
     </form>
     <div class="admin-lista" id="adm-lista-usuarios"></div>
+  </section>
+
+  <section class="card admin-panel" id="panel-cursos" aria-labelledby="cursos-titulo" hidden>
+    <div class="clase-cab">
+      <h2 id="cursos-titulo">Gestión de cursos escolares</h2>
+      <button type="button" class="btn small" id="btn-cerrar-cursos" style="margin-left:auto">Cerrar</button>
+    </div>
+    <p class="hint">Genera, edita o elimina cursos escolares. Cada curso mantiene sus propias clases, alumnado y observaciones de forma independiente.</p>
+    <form id="form-gestion-curso">
+      <div class="admin-grid">
+        <label class="campo">Nombre del curso
+          <input type="text" id="cur-nombre" autocomplete="off" required placeholder="Ej.: 2026-2027">
+        </label>
+        <label class="campo">Descripción (opcional)
+          <input type="text" id="cur-desc" autocomplete="off" placeholder="Ej.: Curso actual">
+        </label>
+      </div>
+      <div class="admin-acciones">
+        <button type="submit" class="btn principal small" id="btn-cur-guardar">Guardar curso</button>
+        <button type="button" class="btn small" id="btn-cur-cancelar" hidden>Cancelar edición</button>
+      </div>
+      <p class="estado-import" id="cur-estado" role="status" aria-live="polite"></p>
+    </form>
+    <div class="admin-lista" id="cur-lista-cursos"></div>
   </section>
 
   <section class="card clase-panel" aria-labelledby="clase-titulo">
@@ -705,72 +730,56 @@
 
 /* Secciones y frases del documento «Observaciones genéricas para el alumnado» */
 var SECCIONES = [
-  { titulo: "No entrega o entrega incompleto", frases: [
+  { titulo: "Entrega de tareas y plazos", frases: [
     "No ha entregado varias de las tareas y prácticas propuestas durante el trimestre, lo que ha impedido valorar la adquisición de los aprendizajes.",
     "Entrega los trabajos de forma irregular y, en ocasiones, incompletos, por lo que no alcanza los criterios de evaluación establecidos.",
     "Debe mejorar la planificación y entrega puntual de las actividades para poder superar la materia."
   ]},
-  { titulo: "Trabajo en clase y constancia", frases: [
+  { titulo: "Trabajo en clase, atención y participación", frases: [
     "Muestra escasa constancia en el trabajo diario y no aprovecha suficientemente el tiempo de clase.",
-    "Necesita trabajar con mayor regularidad y autonomía, siguiendo las indicaciones y revisando las tareas antes de entregarlas.",
-    "Su rendimiento mejora cuando trabaja de forma guiada, pero aún no mantiene ese ritmo de manera autónoma."
+    "Se distrae con facilidad durante las explicaciones, lo que hace que pierda indicaciones importantes y repercuta en la calidad de sus trabajos.",
+    "Su participación en clase es escasa; debe implicarse más en las actividades individuales y mantener la atención de forma continuada.",
+    "Su rendimiento mejora cuando trabaja de forma guiada y mantiene la concentración, pero aún no sostiene ese ritmo de manera autónoma."
   ]},
-  { titulo: "Pruebas y comprensión", frases: [
+  { titulo: "Organización, autonomía y presentación", frases: [
+    "Le cuesta organizar su trabajo, revisar las instrucciones antes de empezar y comprobar el resultado antes de entregarlo.",
+    "Debe ganar autonomía en la resolución de actividades, sin depender constantemente de la ayuda del profesorado o de sus compañeros.",
+    "Debe cuidar la presentación de los trabajos (orden, claridad y corrección escrita) y justificar con más detalle los procedimientos y resultados."
+  ]},
+  { titulo: "Pruebas y comprensión de contenidos", frases: [
     "No ha superado las pruebas realizadas porque presenta dificultades en la comprensión y aplicación de los contenidos trabajados.",
     "Comete errores frecuentes en los procedimientos básicos y necesita repasar los contenidos antes de afrontar nuevas actividades.",
     "Debe reforzar los aprendizajes no adquiridos y practicar con ejercicios similares a los trabajados en clase."
   ]},
-  { titulo: "Actitud y participación", frases: [
-    "Su participación en clase es escasa y debe implicarse más en las actividades individuales y de grupo.",
-    "En ocasiones se distrae con facilidad, lo que repercute en la finalización y calidad de sus trabajos.",
-    "Debe mejorar la atención y el seguimiento de las explicaciones para poder avanzar en la materia."
-  ]},
-  { titulo: "Atención en clase y distracción", frases: [
-    "Se distrae con facilidad durante las explicaciones, lo que hace que pierda indicaciones importantes para realizar las actividades.",
-    "Debe mejorar la atención en clase y evitar distracciones que repercuten en la finalización y calidad de sus trabajos.",
-    "Su rendimiento mejora cuando mantiene la atención y sigue el ritmo de la clase; necesita trabajar la concentración de forma continuada.",
-    "En ocasiones interrumpe su trabajo para atender a estímulos ajenos a la tarea, por lo que no termina las actividades en el tiempo previsto.",
-    "Debe esforzarse por mantener la atención durante toda la sesión y pedir ayuda cuando no haya seguido alguna explicación."
+  { titulo: "Trabajo en grupo y convivencia", frases: [
+    "En el trabajo en grupo participa poco, su aportación es irregular y debe asumir una parte activa respetando los acuerdos comunes.",
+    "Trabaja mejor en actividades individuales que en grupo, donde debe mejorar la escucha, la colaboración y el respeto hacia sus compañeros.",
+    "Debe cuidar su comportamiento en el aula y respetar las normas de convivencia para favorecer un buen clima de trabajo."
   ]},
   { titulo: "Asistencia y puntualidad", frases: [
     "Las faltas de asistencia reiteradas han dificultado el seguimiento de los contenidos y la realización de las actividades propuestas.",
     "Debe mejorar la puntualidad y la asistencia regular para no perder el ritmo de trabajo de la materia.",
     "Cuando asiste con regularidad, su rendimiento mejora; la continuidad es clave para que alcance los objetivos."
   ]},
-  { titulo: "Organización y autonomía", frases: [
-    "Le cuesta organizar su trabajo y planificar los tiempos de entrega, lo que afecta al resultado final de las tareas.",
-    "Necesita revisar las instrucciones antes de empezar y comprobar el trabajo terminado antes de entregarlo.",
-    "Debe ganar autonomía en la resolución de actividades, sin depender constantemente de la ayuda del profesorado o de sus compañeros."
-  ]},
-  { titulo: "Trabajo en grupo", frases: [
-    "En el trabajo en grupo participa poco y debe asumir una parte activa de las tareas comunes.",
-    "Su aportación al grupo es irregular; debe implicarse más y respetar los acuerdos y repartos de trabajo.",
-    "Trabaja mejor en actividades individuales que en grupo, donde debe mejorar la escucha y la colaboración."
-  ]},
   { titulo: "Materiales y herramientas", frases: [
     "No trae con regularidad el material necesario para trabajar en clase, lo que limita su participación en las actividades prácticas.",
     "Debe cuidar el uso de los materiales y herramientas del aula y seguir las normas de seguridad establecidas.",
     "En las actividades prácticas necesita seguir el procedimiento paso a paso y no saltarse las comprobaciones previas."
   ]},
-  { titulo: "Evolución y mejora", frases: [
-    "Ha mostrado una evolución positiva durante el trimestre, aunque aún no alcanza el nivel requerido en algunos aprendizajes.",
-    "Su trabajo ha mejorado en las últimas semanas; si mantiene esta constancia, puede superar la materia.",
-    "Presenta capacidad suficiente, pero su rendimiento está por debajo de sus posibilidades por falta de constancia."
+  { titulo: "Evolución y consolidación", frases: [
+    "Ha mostrado una evolución positiva durante el trimestre, aunque aún debe consolidar algunos aprendizajes básicos.",
+    "Alcanza los objetivos de la materia con un trabajo irregular; con mayor constancia, su calificación podría mejorar notablemente.",
+    "Presenta capacidad suficiente, pero su rendimiento está por debajo de sus posibilidades; no debe confiarse."
   ]},
-  { titulo: "Expresión y presentación", frases: [
-    "Debe cuidar la presentación de los trabajos: orden, claridad y corrección en la expresión escrita.",
-    "Le cuesta explicar con claridad lo que ha hecho; debe practicar la descripción de procedimientos y resultados.",
-    "En las respuestas escritas debe desarrollar más las ideas y justificar las soluciones propuestas."
-  ]},
-  { titulo: "Alumnado que aprueba justo", frases: [
-    "Alcanza los objetivos de la materia, aunque debe consolidar los aprendizajes básicos para afrontar con seguridad el siguiente trimestre.",
-    "Supera la materia con un trabajo irregular; con mayor constancia, su calificación podría mejorar notablemente.",
-    "Debe mantener el ritmo de trabajo y no confiarse, porque algunos aprendizajes aún están poco asentados."
-  ]},
-  { titulo: "Para cerrar con una vía de recuperación", frases: [
+  { titulo: "Vía de recuperación", frases: [
     "Para recuperar, deberá completar las actividades pendientes y demostrar la adquisición de los aprendizajes no superados.",
     "Se recomienda repasar los contenidos del trimestre, entregar las tareas pendientes y consultar las dudas antes de la prueba de recuperación.",
     "Con un trabajo más constante y la entrega de las actividades pendientes, puede alcanzar los objetivos de la materia."
+  ]},
+  { titulo: "Rendimiento positivo y excelencia", frases: [
+    "Muestra una actitud excelente, trabaja con autonomía y constancia, y supera con solvencia los objetivos de la materia.",
+    "Participa activamente en clase, colabora con sus compañeros y entrega sus trabajos con gran calidad y puntualidad.",
+    "Mantiene un ritmo de trabajo ejemplar; se le anima a seguir profundizando en los contenidos."
   ]}
 ];
 
@@ -2354,6 +2363,49 @@ function poblarCursos() {
     sel.appendChild(opt);
   }
 }
+function limpiarCursoId(c) {
+  return String(c || "").trim().replace(/[.#$\[\]/]/g, "-");
+}
+
+let editandoCursoId = null;
+
+async function cargarCursosDesdeFirebase(seleccionarId) {
+  const sel = document.getElementById("fb-curso");
+  const prev = seleccionarId || sel.value;
+  let cursos = {};
+  try {
+    const snap = await get(ref(db, `${RAIZ}/cursos_meta`));
+    if (snap.exists()) {
+      cursos = snap.val() || {};
+    }
+  } catch (e) {
+    console.error("Error cargando cursos:", e);
+  }
+  const keys = Object.keys(cursos).sort();
+  if (keys.length === 0) {
+    const actual = cursoActualPorFecha();
+    cursos[actual] = { id: actual, nombre: actual, desc: "Curso actual" };
+    try {
+      await set(ref(db, `${RAIZ}/cursos_meta/${actual}`), cursos[actual]);
+    } catch (e) {}
+    keys.push(actual);
+  }
+  sel.innerHTML = "";
+  keys.forEach((k) => {
+    const c = cursos[k];
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = c.desc ? `${c.nombre || k} (${c.desc})` : (c.nombre || k);
+    sel.appendChild(opt);
+  });
+  if (prev && keys.includes(prev)) {
+    sel.value = prev;
+  } else {
+    const actual = cursoActualPorFecha();
+    sel.value = keys.includes(actual) ? actual : keys[0];
+  }
+  return cursos;
+}
 poblarCursos();
 
 async function hashPass(texto) {
@@ -2471,17 +2523,22 @@ function actualizarUISesion() {
   const overlay = document.getElementById("auth-overlay");
   const badge = document.getElementById("sesion-usuario");
   const btnAdmin = document.getElementById("btn-admin-usuarios");
+  const btnCursos = document.getElementById("btn-gestion-cursos");
   const panelAdmin = document.getElementById("panel-admin");
+  const panelCursos = document.getElementById("panel-cursos");
   if (!sesion) {
     overlay.hidden = false;
     badge.textContent = "Sin sesión";
     btnAdmin.hidden = true;
+    if (btnCursos) btnCursos.hidden = true;
     panelAdmin.hidden = true;
+    if (panelCursos) panelCursos.hidden = true;
     return;
   }
   overlay.hidden = true;
   badge.textContent = `${sesion.nombre || sesion.usuario} (${sesion.rol})`;
   btnAdmin.hidden = sesion.rol !== "admin";
+  if (btnCursos) btnCursos.hidden = false;
   if (sesion.rol !== "admin") panelAdmin.hidden = true;
 }
 
@@ -2504,6 +2561,7 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
     sessionStorage.setItem(SESION_KEY, JSON.stringify(sesion));
     document.getElementById("login-pass").value = "";
     actualizarUISesion();
+    await cargarCursosDesdeFirebase();
     await cargarEstadoRemoto();
   } catch (ex) {
     err.textContent = "No se pudo conectar con Firebase: " + (ex && (ex.code || ex.message) ? (ex.code || ex.message) : ex);
@@ -2625,6 +2683,113 @@ document.getElementById("form-admin-usuario").addEventListener("submit", async (
   await cargarListaUsuarios();
 });
 
+/* ---------- Gestión de cursos escolares ---------- */
+async function cargarListaCursos() {
+  const lista = document.getElementById("cur-lista-cursos");
+  if (!lista) return;
+  lista.innerHTML = "";
+  const cursos = await cargarCursosDesdeFirebase();
+  const keys = Object.keys(cursos).sort();
+  keys.forEach((k) => {
+    const c = cursos[k];
+    const row = document.createElement("div");
+    row.className = "admin-user-row";
+    const info = document.createElement("div");
+    info.innerHTML = `<strong>${c.nombre || k}</strong>${c.desc ? ` <span class="admin-user-meta">— ${c.desc}</span>` : ""}`;
+    const acc = document.createElement("div");
+    acc.className = "admin-acciones";
+    acc.style.marginBottom = "0";
+
+    const btnSel = document.createElement("button");
+    btnSel.type = "button";
+    btnSel.className = "btn small";
+    btnSel.textContent = "Seleccionar";
+    btnSel.addEventListener("click", async () => {
+      document.getElementById("fb-curso").value = k;
+      await cargarEstadoRemoto();
+    });
+    acc.appendChild(btnSel);
+
+    const btnEdit = document.createElement("button");
+    btnEdit.type = "button";
+    btnEdit.className = "btn small";
+    btnEdit.textContent = "Editar";
+    btnEdit.addEventListener("click", () => {
+      editandoCursoId = k;
+      document.getElementById("cur-nombre").value = c.nombre || k;
+      document.getElementById("cur-desc").value = c.desc || "";
+      document.getElementById("btn-cur-cancelar").hidden = false;
+    });
+    acc.appendChild(btnEdit);
+
+    if (keys.length > 1) {
+      const btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn small peligro";
+      btnDel.textContent = "Eliminar";
+      btnDel.addEventListener("click", async () => {
+        if (!confirm(`¿Eliminar el curso "${c.nombre || k}" y todos sus datos?`)) return;
+        await remove(ref(db, `${RAIZ}/cursos_meta/${k}`));
+        await remove(ref(db, `${RAIZ}/cursos/${k}`));
+        await cargarListaCursos();
+        await cargarEstadoRemoto();
+      });
+      acc.appendChild(btnDel);
+    }
+
+    row.appendChild(info);
+    row.appendChild(acc);
+    lista.appendChild(row);
+  });
+}
+
+function resetFormCurso() {
+  editandoCursoId = null;
+  document.getElementById("form-gestion-curso").reset();
+  document.getElementById("btn-cur-cancelar").hidden = true;
+}
+
+document.getElementById("btn-gestion-cursos").addEventListener("click", async () => {
+  const panel = document.getElementById("panel-cursos");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) {
+    resetFormCurso();
+    await cargarListaCursos();
+  }
+});
+
+document.getElementById("btn-cerrar-cursos").addEventListener("click", () => {
+  document.getElementById("panel-cursos").hidden = true;
+});
+
+document.getElementById("btn-cur-cancelar").addEventListener("click", resetFormCurso);
+
+document.getElementById("form-gestion-curso").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const est = document.getElementById("cur-estado");
+  est.textContent = "";
+  const nombre = document.getElementById("cur-nombre").value.trim();
+  const desc = document.getElementById("cur-desc").value.trim();
+  if (!nombre) { est.textContent = "Introduce un nombre para el curso."; return; }
+  const id = editandoCursoId || limpiarCursoId(nombre);
+  if (!id) { est.textContent = "Nombre de curso no válido."; return; }
+
+  const payload = { id, nombre, desc };
+  if (editandoCursoId) {
+    await update(ref(db, `${RAIZ}/cursos_meta/${id}`), payload);
+    est.textContent = `Curso ${nombre} actualizado.`;
+  } else {
+    const existe = await get(ref(db, `${RAIZ}/cursos_meta/${id}`));
+    if (existe.exists()) { est.textContent = "Ese curso ya existe."; return; }
+    await set(ref(db, `${RAIZ}/cursos_meta/${id}`), payload);
+    est.textContent = `Curso ${nombre} creado.`;
+  }
+  resetFormCurso();
+  await cargarListaCursos();
+  document.getElementById("fb-curso").value = id;
+  await cargarEstadoRemoto();
+});
+
 // Restaurar sesión si existe en sessionStorage y cargar siempre datos de Firebase al arrancar
 try {
   const guardada = sessionStorage.getItem(SESION_KEY);
@@ -2635,7 +2800,9 @@ try {
   sesion = null;
 }
 actualizarUISesion();
-cargarEstadoRemoto().catch((e) => console.error("Error cargando estado inicial de Firebase:", e));
+cargarCursosDesdeFirebase()
+  .then(() => cargarEstadoRemoto())
+  .catch((e) => console.error("Error cargando estado inicial de Firebase:", e));
 </script>
 <script>
 // Convertir todas las secciones de la pantalla principal en acordeones inicialmente replegados
