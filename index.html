@@ -662,7 +662,6 @@
       <option>Tercera evaluación</option>
       <option>Evaluación final</option>
     </select>
-    <input type="text" id="f-nota">
   </div>
   </div>
 
@@ -914,7 +913,7 @@ function datosCabecera() {
     ["Grupo", $("f-grupo").value.trim()],
     ["Materia", $("f-materia").value.trim()],
     ["Evaluación", $("f-evaluacion").value.trim()],
-    ["Nota", $("f-nota").value.trim()]
+    // Nota eliminada: no se introducen calificaciones
   ];
   return pares.filter(function (p) { return p[1] !== ""; });
 }
@@ -996,7 +995,7 @@ function prepararImprimible(frases, datos) {
   imp.appendChild(p);
 }
 
-["f-nombre", "f-grupo", "f-materia", "f-evaluacion", "f-nota"].forEach(function (id) {
+["f-nombre", "f-grupo", "f-materia", "f-evaluacion"].forEach(function (id) {
   $(id).addEventListener("input", actualizar);
   $(id).addEventListener("change", actualizar);
 });
@@ -1049,7 +1048,7 @@ $("btn-limpiar").addEventListener("click", function () {
     var ninguna = document.querySelector('input[name="sec-' + i + '"][value="-1"]');
     if (ninguna) ninguna.checked = true;
   });
-  $("f-nota").value = "";
+  // sin campo de nota
   if (!alumnoActivo()) {
     ["f-nombre", "f-grupo", "f-materia"].forEach(function (id) { $(id).value = ""; });
     $("f-evaluacion").value = "";
@@ -1206,7 +1205,7 @@ function sincronizarActivo() {
   if (!al) return;
   al.nombre = $("f-nombre").value.trim();
   al.clase = $("f-grupo").value.trim();
-  al.nota = $("f-nota").value.trim();
+  // sin campo de nota
   al.niveles = nivelesActuales();
 }
 
@@ -1433,26 +1432,7 @@ function renderClase() {
     main.appendChild(obsChips);
     fila.appendChild(main);
 
-    var notaLabel = document.createElement("label");
-    notaLabel.className = "alumno-nota";
-    notaLabel.textContent = "Nota";
-    var notaInput = document.createElement("input");
-    notaInput.type = "text";
-    notaInput.inputMode = "decimal";
-    notaInput.placeholder = "—";
-    notaInput.value = al.nota;
-    notaInput.setAttribute("aria-label", "Nota de " + (al.nombre || "alumno/a"));
-    notaInput.addEventListener("input", function () {
-      al.nota = notaInput.value.trim();
-      if (activo && activo.id === al.id) {
-        $("f-nota").value = al.nota;
-        omitirRenderClase = true;
-        actualizar();
-        omitirRenderClase = false;
-      } else {
-        guardarEstado();
-      }
-    });
+    // sin campo de nota en la fila de alumnado
     notaLabel.appendChild(notaInput);
     fila.appendChild(notaLabel);
 
@@ -2468,7 +2448,7 @@ function aplicarEstadoRemotoEnUI(datos) {
     estadoClase.activoId = null;
     $("f-nombre").value = "";
     $("f-grupo").value = "";
-    $("f-nota").value = "";
+    // sin campo de nota
   }
   actualizar();
 }

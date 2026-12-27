@@ -1,4 +1,4 @@
-const SW_VERSION = 'v1.0.12';
+const SW_VERSION = 'v1.0.13';
 const CACHE_NAME = `observaciones-pwa-${SW_VERSION}`;
 const APP_SHELL = [
   './',
