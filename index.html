@@ -506,6 +506,9 @@
         <label class="campo">Contraseña <span id="adm-pass-hint">(obligatoria)</span>
           <input type="password" id="adm-pass" autocomplete="new-password" placeholder="Nueva contraseña">
         </label>
+        <label class="campo">Repetir contraseña
+          <input type="password" id="adm-pass-confirm" autocomplete="new-password" placeholder="Repite la contraseña">
+        </label>
         <label class="campo">Estado
           <select id="adm-activo">
             <option value="1">Activo</option>
@@ -2608,6 +2611,7 @@ async function cargarListaUsuarios() {
       document.getElementById("adm-rol").value = u.rol || "docente";
       document.getElementById("adm-activo").value = u.activo === false ? "0" : "1";
       document.getElementById("adm-pass").value = "";
+      document.getElementById("adm-pass-confirm").value = "";
       document.getElementById("adm-pass-hint").textContent = "(dejar vacía para mantener)";
       document.getElementById("btn-adm-cancelar").hidden = false;
     });
@@ -2663,9 +2667,11 @@ document.getElementById("form-admin-usuario").addEventListener("submit", async (
   const rol = document.getElementById("adm-rol").value;
   const activo = document.getElementById("adm-activo").value === "1";
   const pass = document.getElementById("adm-pass").value;
+  const passConfirm = document.getElementById("adm-pass-confirm").value;
 
   if (!u) { est.textContent = "Nombre de usuario no válido."; return; }
   if (!editandoUsuario && !pass) { est.textContent = "La contraseña es obligatoria para nuevos usuarios."; return; }
+  if (pass && pass !== passConfirm) { est.textContent = "Las contraseñas no coinciden."; return; }
 
   const payload = { usuario: u, nombre, rol, activo };
   if (pass) payload.passHash = await hashPass(pass);
