@@ -553,7 +553,7 @@
     <div class="clase-cab">
       <h2 id="clase-titulo">Gestión de clases</h2>
     </div>
-    <p class="hint">Importa el listado de alumnado desde un archivo JSON, Excel (.xlsx/.xls) o CSV indicando la clase, o pega los nombres a mano. Después pulsa «Editar» en cada alumno/a para elegir sus niveles en las 13 secciones de abajo, ponle la nota y genera su comentario sin perder lo de los demás. También puedes aplicar la selección actual a toda la clase de una vez.</p>
+    <p class="hint">Importa el listado de alumnado desde un archivo JSON, Excel (.xlsx/.xls) o CSV indicando la clase, o pega los nombres a mano. Después pulsa «Editar» en cada alumno/a para elegir sus niveles en las 13 secciones de abajo y genera su comentario sin perder lo de los demás. También puedes aplicar la selección actual a toda la clase de una vez.</p>
 
     <div class="import-grid">
       <label class="campo">Clase / grupo
@@ -573,8 +573,8 @@
     <div class="import-alt">
       <details>
         <summary>Pegar el listado a mano</summary>
-        <p>Un nombre por línea. Si quieres, añade la nota tras un punto y coma: «Lucía García Pérez; 7,5».</p>
-        <textarea id="imp-texto" rows="6" placeholder="Lucía García Pérez&#10;Mario Ruiz López&#10;Sofía Martín Díaz; 8"></textarea>
+        <p>Un nombre por línea. Si quieres, añade la clase tras un punto y coma: «Lucía García Pérez; 2.º ESO B».</p>
+        <textarea id="imp-texto" rows="6" placeholder="Lucía García Pérez&#10;Mario Ruiz López&#10;Sofía Martín Díaz; 2.º ESO B"></textarea>
         <p><button type="button" class="btn small" id="btn-importar-texto">Importar nombres pegados</button></p>
       </details>
 
@@ -584,12 +584,12 @@
         <pre>{
   "clase": "2.º ESO B",
   "alumnado": [
-    { "nombre": "Lucía García Pérez", "nota": "7,5" },
+    { "nombre": "Lucía García Pérez" },
     { "nombre": "Mario Ruiz López" },
     "Sofía Martín Díaz"
   ]
 }</pre>
-        <p>En Excel o CSV se detectan las columnas «Nombre» (o «Alumno/a»), «Clase»/«Grupo» y «Nota» si existen; si no hay cabecera, se toma la primera columna como nombres.</p>
+        <p>En Excel o CSV se detectan las columnas «Nombre» (o «Alumno/a») y «Clase»/«Grupo» si existen; si no hay cabecera, se toma la primera columna como nombres.</p>
         <p><button type="button" class="btn small" id="btn-ejemplo-json">Descargar ejemplo JSON</button></p>
       </details>
 
@@ -1055,7 +1055,7 @@ $("btn-limpiar").addEventListener("click", function () {
   }
   actualizar();
   avisar(alumnoActivo()
-    ? "Niveles y nota limpiados para este alumno/a; el resto de la clase no se ha tocado."
+    ? "Niveles limpiados para este alumno/a; el resto de la clase no se ha tocado."
     : "Selección limpiada. Puedes empezar de nuevo.", true);
 });
 
@@ -1097,7 +1097,6 @@ function observacionesDeAlumno(al) {
       id: nuevoId(),
       etiqueta: estadoClase.evaluacion || "Primera",
       niveles: sanearNiveles(al.niveles),
-      nota: al.nota || "",
       terminado: !!al.terminado
     }];
   }
@@ -1191,7 +1190,6 @@ function cargarEstado() {
 function poblarEditor(al) {
   $("f-nombre").value = al.nombre;
   $("f-grupo").value = al.clase || estadoClase.clase;
-  $("f-nota").value = al.nota;
   $("f-materia").value = estadoClase.materia;
   $("f-evaluacion").value = estadoClase.evaluacion;
   aplicarNiveles(al.niveles);
@@ -1395,7 +1393,6 @@ function renderClase() {
       chipBtn.addEventListener("click", function () {
         obsActivaId = obs.id;
         al.niveles = sanearNiveles(obs.niveles);
-        al.nota = obs.nota || "";
         al.terminado = !!obs.terminado;
         estadoClase.evaluacion = obs.etiqueta || "";
         actualizarUIEtiqueta(obs.etiqueta || "");
@@ -1414,13 +1411,11 @@ function renderClase() {
         id: nuevoId(),
         etiqueta: "Segunda",
         niveles: nivelesVacios(),
-        nota: "",
         terminado: false
       };
       obsLista.push(nuevaObs);
       obsActivaId = nuevaObs.id;
       al.niveles = nivelesVacios();
-      al.nota = "";
       al.terminado = false;
       estadoClase.evaluacion = nuevaObs.etiqueta;
       actualizarUIEtiqueta(nuevaObs.etiqueta);
@@ -1431,10 +1426,6 @@ function renderClase() {
     obsChips.appendChild(addObsBtn);
     main.appendChild(obsChips);
     fila.appendChild(main);
-
-    // sin campo de nota en la fila de alumnado
-    notaLabel.appendChild(notaInput);
-    fila.appendChild(notaLabel);
 
     var acciones = document.createElement("div");
     acciones.className = "alumno-acciones";
@@ -1470,7 +1461,7 @@ function renderClase() {
     var detalles = document.createElement("details");
     detalles.className = "alumno-comentario";
     var sumario = document.createElement("summary");
-    sumario.textContent = "Ver comentario" + (al.nota ? " · Nota: " + al.nota : "");
+    sumario.textContent = "Ver comentario";
     var texto = document.createElement("p");
     texto.textContent = comentario || "Todavía no tiene comentario. Pulsa «Editar» y elige un nivel en alguna sección.";
     detalles.appendChild(sumario); detalles.appendChild(texto);
@@ -1610,13 +1601,12 @@ function alumnosDesdeTabla(filas) {
   var iNombre = buscar([/^nombre/, /alumno/, /estudiante/, /^name/]);
   var iApellidos = buscar([/^apellidos?/]);
   var iClase = buscar([/^clase/, /^grupo/, /^curso/]);
-  var iNota = buscar([/^nota/, /^calificacion/]);
   var iTerminado = buscar([/^terminado/, /^completado/]);
   var iComentario = buscar([/^comentario/, /^observacion/]);
   var columnasSeccion = SECCIONES.map(function (sec) {
     return cabecera.indexOf(normalizar(sec.titulo));
   });
-  var hayCabecera = iNombre >= 0 || iClase >= 0 || iNota >= 0 ||
+  var hayCabecera = iNombre >= 0 || iClase >= 0 ||
     columnasSeccion.some(function (i) { return i >= 0; });
   if (iNombre < 0) iNombre = 0;
 
@@ -1638,7 +1628,6 @@ function alumnosDesdeTabla(filas) {
     alumnos.push({
       nombre: nombre,
       clase: clase,
-      nota: iNota >= 0 ? (fila[iNota] || "") : "",
       terminado: iTerminado >= 0 && /^(si|sí|x|true|1)$/i.test(fila[iTerminado] || ""),
       niveles: niveles,
       textoExtra: (!tieneNiveles && iComentario >= 0) ? (fila[iComentario] || "") : ""
@@ -1909,12 +1898,8 @@ $("btn-importar-texto").addEventListener("click", function () {
   }
   var alumnos = lineas.map(function (linea) {
     var partes = linea.split(/[;\t]/).map(function (p) { return p.trim(); });
-    var nota = "", clase = "";
-    if (partes[1]) {
-      if (/^[\d.,]+$/.test(partes[1])) nota = partes[1];
-      else clase = partes[1];
-    }
-    return { nombre: partes[0], clase: clase, nota: nota, terminado: false, niveles: nivelesVacios(), textoExtra: "" };
+    var clase = partes[1] || "";
+    return { nombre: partes[0], clase: clase, terminado: false, niveles: nivelesVacios(), textoExtra: "" };
   });
   incorporarAlumnos({ clase: $("imp-clase").value.trim(), alumnos: alumnos }, "el texto pegado", false);
   $("imp-texto").value = "";
@@ -1941,7 +1926,7 @@ $("btn-ejemplo-json").addEventListener("click", function () {
   var ejemplo = {
     clase: "2.º ESO B",
     alumnado: [
-      { nombre: "Lucía García Pérez", nota: "7,5" },
+      { nombre: "Lucía García Pérez" },
       { nombre: "Mario Ruiz López" },
       "Sofía Martín Díaz"
     ]
@@ -1993,7 +1978,7 @@ $("btn-borrar-guardados").addEventListener("click", function () {
     borrarArmado = true;
     boton.textContent = "Pulsa otra vez para borrar todo";
     boton.classList.add("armado");
-    avisarImport("Esto borrará la clase, el alumnado, los niveles, las notas y los comentarios guardados en este navegador. Exporta antes el CSV o el JSON si quieres conservarlos.", "error");
+    avisarImport("Esto borrará la clase, el alumnado, los niveles y los comentarios guardados en este navegador. Exporta antes el CSV o el JSON si quieres conservarlos.", "error");
     setTimeout(function () {
       borrarArmado = false;
       boton.textContent = "Borrar datos guardados";
@@ -2008,7 +1993,7 @@ $("btn-borrar-guardados").addEventListener("click", function () {
   estadoClase = { clase: "", materia: "", evaluacion: "", activoId: null, alumnos: [] };
   copiaDeshacer = null;
   $("imp-clase").value = "";
-  ["f-nombre", "f-grupo", "f-materia", "f-nota"].forEach(function (id) { $(id).value = ""; });
+  ["f-nombre", "f-grupo", "f-materia"].forEach(function (id) { $(id).value = ""; });
   $("f-evaluacion").value = "";
   aplicarNiveles(nivelesVacios());
   suprimirGuardado = true;
@@ -2023,7 +2008,7 @@ function nombreArchivoClase(prefijo, extension) {
 
 $("btn-exportar-csv").addEventListener("click", function () {
   sincronizarActivo();
-  var cabecera = ["Clase", "Alumno/a", "Nota", "Terminado"]
+  var cabecera = ["Clase", "Alumno/a", "Terminado"]
     .concat(SECCIONES.map(function (sec) { return sec.titulo; }))
     .concat(["Comentario"]);
   function celda(valor) {
@@ -2032,7 +2017,7 @@ $("btn-exportar-csv").addEventListener("click", function () {
   }
   var lineas = [cabecera.map(celda).join(",")];
   estadoClase.alumnos.forEach(function (al) {
-    var fila = [al.clase || estadoClase.clase, al.nombre, al.nota, al.terminado ? "Sí" : "No"]
+    var fila = [al.clase || estadoClase.clase, al.nombre, al.terminado ? "Sí" : "No"]
       .concat(al.niveles.map(function (v) { return v >= 0 ? "Nivel " + (v + 1) : ""; }))
       .concat([comentarioDeAlumno(al)]);
     lineas.push(fila.map(celda).join(","));
@@ -2058,7 +2043,6 @@ $("btn-exportar-json").addEventListener("click", function () {
       return {
         nombre: al.nombre,
         clase: al.clase || estadoClase.clase,
-        nota: al.nota,
         terminado: al.terminado,
         niveles: niveles,
         comentario: comentarioDeAlumno(al)
@@ -2244,8 +2228,7 @@ function datosDeAlumno(al) {
     ["Alumno/a", al.nombre],
     ["Grupo", al.clase || estadoClase.clase],
     ["Materia", estadoClase.materia],
-    ["Evaluación", estadoClase.evaluacion],
-    ["Nota", al.nota]
+    ["Evaluación", estadoClase.evaluacion]
   ].filter(function (p) { return p[1]; });
 }
 
@@ -2278,7 +2261,6 @@ function generarPDFClase() {
     bloques.push({ fuente: "F2", tam: 13.5, interlineado: 18, antes: 20, mantener: true,
       lineas: partirLineas(al.nombre || "Sin nombre", 13.5, ANCHO_UTIL_PDF) });
     var meta = [al.clase || estadoClase.clase,
-      al.nota ? "Nota: " + al.nota : "",
       al.terminado ? "Terminado" : (comentario ? "Con comentario" : "Sin comentario")]
       .filter(Boolean).join(" · ");
     bloques.push({ fuente: "F1", tam: 10.5, interlineado: 14, antes: 1, gris: true,
@@ -3022,7 +3004,6 @@ if (obsSelClaseEl && obsSelAlumnoEl) {
       if (obs) {
         obsActivaId = obs.id;
         al.niveles = sanearNiveles(obs.niveles);
-        al.nota = obs.nota || "";
         al.terminado = !!obs.terminado;
         estadoClase.evaluacion = obs.etiqueta || "";
         actualizarUIEtiqueta(obs.etiqueta || "");
