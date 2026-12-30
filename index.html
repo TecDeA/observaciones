@@ -48,10 +48,10 @@
     <div class="ayuda-panel" id="ayuda-panel" hidden>
       <h3>Guía rápida</h3>
       <ul>
-        <li><strong>Gestión de la clase:</strong> importa tu listado desde Excel, CSV o JSON, o descarga el PDF de toda la clase.</li>
-        <li><strong>Alumnado de la clase:</strong> crea nuevas clases, añade o quita alumnado, filtra por clase y pulsa <em>Editar</em> en cualquier alumno/a.</li>
-        <li><strong>Observaciones:</strong> selecciona el nivel en cada apartado y descarga el PDF individual.</li>
-        <li><strong>Guardado automático:</strong> todos los cambios se sincronizan automáticamente con Firebase.</li>
+        <li><strong>Gestión de clases:</strong> crea nuevas clases o grupos, expórtalos a CSV/JSON o descarga el PDF de toda la clase.</li>
+        <li><strong>Alumnado de la clase:</strong> añade alumnado manualmente, importa listados desde Excel, CSV, JSON o texto pegado, selecciona y renombra clases, y abre el modal de edición de observaciones de cada alumno/a.</li>
+        <li><strong>Observaciones:</strong> selecciona un grupo, un alumno/a (o usa <em>Aplicar a varios…</em>), elige la etiqueta de evaluación y los niveles para generar la vista previa y el PDF.</li>
+        <li><strong>Sincronización en tiempo real:</strong> todos los cambios se guardan localmente y se sincronizan automáticamente con Firebase por curso escolar en todos tus dispositivos.</li>
       </ul>
     </div>
   </header>
@@ -144,7 +144,31 @@
     <div class="clase-cab">
       <h2 id="clase-titulo">Gestión de clases</h2>
     </div>
-    <p class="hint">Importa el listado de alumnado desde un archivo JSON, Excel (.xlsx/.xls) o CSV indicando la clase, o pega los nombres a mano. Después pulsa «Editar» en cada alumno/a para elegir sus niveles en las 13 secciones de abajo y genera su comentario sin perder lo de los demás. También puedes aplicar la selección actual a toda la clase de una vez.</p>
+    <p class="hint">Crea y organiza las clases o grupos del curso escolar actual. Desde aquí también puedes exportar los datos o descargar el PDF de toda la clase.</p>
+
+    <div class="alumnado-controles" style="margin-top:.25rem">
+      <div class="campo">
+        <label for="nueva-clase-nombre">Añadir nueva clase</label>
+        <div class="fila">
+          <input type="text" id="nueva-clase-nombre" autocomplete="off" placeholder="Ej.: 3.º ESO A">
+          <button type="button" class="btn small" id="btn-nueva-clase">Crear clase</button>
+        </div>
+      </div>
+    </div>
+    <div id="lista-clases-registradas" class="clases-registradas"></div>
+
+    <div class="acciones-clase">
+      <button type="button" class="btn principal small" id="btn-pdf-clase" disabled>PDF de toda la clase</button>
+      <button type="button" class="btn small" id="btn-exportar-csv" disabled>Exportar CSV</button>
+      <button type="button" class="btn small" id="btn-exportar-json" disabled>Exportar JSON</button>
+      <button type="button" class="btn small" id="btn-deshacer" disabled>Deshacer</button>
+      <button type="button" class="btn small peligro" id="btn-borrar-guardados">Borrar datos guardados</button>
+    </div>
+    <p class="nota-guardado">Las clases, el alumnado, los niveles y las observaciones se guardan en este navegador y se sincronizan automáticamente en tiempo real con Firebase para el curso seleccionado. Los archivos CSV y JSON exportados están listos para importarlos en Google Sheets o usarlos como copia de seguridad.</p>
+  </section>
+
+  <section class="card alumnado-panel" aria-labelledby="alumnado-titulo">
+    <h2 id="alumnado-titulo">Alumnado de la clase</h2>
 
     <div class="import-grid">
       <label class="campo">Archivo del listado (JSON, Excel o CSV)
@@ -180,41 +204,10 @@
         <p>En Excel o CSV se detectan las columnas «Nombre» (o «Alumno/a») y «Clase»/«Grupo» si existen; si no hay cabecera, se toma la primera columna como nombres.</p>
         <p><button type="button" class="btn small" id="btn-ejemplo-json">Descargar ejemplo JSON</button></p>
       </details>
-
-      <div class="manual">
-        <label class="campo" for="nuevo-nombre">Añadir un alumno/a suelto</label>
-        <div class="fila">
-          <input type="text" id="nuevo-nombre" autocomplete="off" placeholder="Nombre y apellidos">
-          <button type="button" class="btn small" id="btn-anadir-alumno">Añadir</button>
-        </div>
-      </div>
     </div>
 
     <p class="estado-import" id="estado-import" role="status" aria-live="polite"></p>
 
-    <div class="alumnado-controles" style="margin-top:.75rem">
-      <div class="campo">
-        <label for="nueva-clase-nombre">Añadir nueva clase</label>
-        <div class="fila">
-          <input type="text" id="nueva-clase-nombre" autocomplete="off" placeholder="Ej.: 3.º ESO A">
-          <button type="button" class="btn small" id="btn-nueva-clase">Crear clase</button>
-        </div>
-      </div>
-    </div>
-    <div id="lista-clases-registradas" class="clases-registradas"></div>
-
-    <div class="acciones-clase">
-      <button type="button" class="btn principal small" id="btn-pdf-clase" disabled>PDF de toda la clase</button>
-      <button type="button" class="btn small" id="btn-exportar-csv" disabled>Exportar CSV</button>
-      <button type="button" class="btn small" id="btn-exportar-json" disabled>Exportar JSON</button>
-      <button type="button" class="btn small" id="btn-deshacer" disabled>Deshacer</button>
-      <button type="button" class="btn small peligro" id="btn-borrar-guardados">Borrar datos guardados</button>
-    </div>
-    <p class="nota-guardado">La clase, el alumnado, los niveles, las notas y los comentarios se guardan automáticamente en este navegador y se recuperan al recargar; no se sincronizan con ningún servidor. El CSV y el JSON exportados (clase, alumno/a, nota, nivel elegido en cada sección y comentario final) están listos para importarlos en Google Sheets, y la estructura queda preparada para guardarlos allí más adelante.</p>
-  </section>
-
-  <section class="card alumnado-panel" aria-labelledby="alumnado-titulo">
-    <h2 id="alumnado-titulo">Alumnado de la clase</h2>
     <div class="alumnado-controles" style="grid-template-columns:1fr">
       <div class="campo">
         <label for="alumnado-nuevo-nombre">Añadir alumno/a a la clase</label>

@@ -177,19 +177,20 @@ function aplicarEstadoRemotoEnUI(datos) {
     }
     return item;
   });
-  $("f-materia").value = estadoClase.materia;
-  $("f-evaluacion").value = estadoClase.evaluacion;
+  if ($("f-materia")) $("f-materia").value = estadoClase.materia;
+  if ($("f-evaluacion")) $("f-evaluacion").value = estadoClase.evaluacion;
   const activo = alumnoActivo();
   if (activo) poblarEditor(activo);
   else {
     estadoClase.activoId = null;
-    $("f-nombre").value = "";
-    $("f-grupo").value = "";
+    if ($("f-nombre")) $("f-nombre").value = "";
+    if ($("f-grupo")) $("f-grupo").value = "";
   }
   // Evitar eco: aplicar un estado remoto NO debe volver a enviarlo a Firebase
   suprimirGuardado = true;
   actualizar();
   suprimirGuardado = false;
+  if (typeof renderClase === "function") renderClase();
   if (typeof actualizarSelectoresObservaciones === "function") {
     actualizarSelectoresObservaciones();
   }

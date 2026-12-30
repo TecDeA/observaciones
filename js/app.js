@@ -1170,8 +1170,8 @@ function anadirAlumnoManual() {
   }, "la lista", true);
   $("nuevo-nombre").value = "";
 }
-$("btn-anadir-alumno").addEventListener("click", anadirAlumnoManual);
-$("nuevo-nombre").addEventListener("keydown", function (e) {
+if ($("btn-anadir-alumno")) $("btn-anadir-alumno").addEventListener("click", anadirAlumnoManual);
+if ($("nuevo-nombre")) $("nuevo-nombre").addEventListener("keydown", function (e) {
   if (e.key === "Enter") { e.preventDefault(); anadirAlumnoManual(); }
 });
 
