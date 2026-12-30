@@ -640,7 +640,10 @@
     </div>
     <div id="filtro-clase-wrap" class="campo" style="margin-bottom:.75rem">
       <label class="campo">Seleccionar clase
-        <select id="filtro-clase"></select>
+        <div class="fila">
+          <select id="filtro-clase"></select>
+          <button type="button" class="btn small" id="btn-renombrar-clase" title="Editar nombre de la clase seleccionada">Renombrar</button>
+        </div>
       </label>
     </div>
     <p class="resumen-clase" id="resumen-clase"></p>
@@ -2970,6 +2973,70 @@ if (btnNuevaClaseEl && inputNuevaClaseEl) {
       filtroClaseEl.value = nombre;
       renderListaAlumnos();
     }
+  });
+}
+
+// Renombrar la clase seleccionada en el curso actual
+const btnRenombrarClaseEl = document.getElementById("btn-renombrar-clase");
+if (btnRenombrarClaseEl && filtroClaseEl) {
+  btnRenombrarClaseEl.addEventListener("click", () => {
+    const actual = filtroClaseEl.value;
+    if (!actual) {
+      avisarImport("Selecciona primero una clase para poder renombrarla.", "error");
+      return;
+    }
+    const nuevoRaw = prompt("Nuevo nombre para la clase «" + actual + "»:", actual);
+    if (nuevoRaw === null) return;
+    const nuevo = nuevoRaw.trim();
+    if (!nuevo) {
+      avisarImport("El nombre de la clase no puede estar vacío.", "error");
+      return;
+    }
+    if (nuevo === actual) return;
+
+    if (!Array.isArray(estadoClase.clasesExtra)) estadoClase.clasesExtra = [];
+    const idxExtra = estadoClase.clasesExtra.indexOf(actual);
+    if (idxExtra !== -1) {
+      estadoClase.clasesExtra.splice(idxExtra, 1);
+    }
+    if (!estadoClase.clasesExtra.includes(nuevo)) {
+      estadoClase.clasesExtra.push(nuevo);
+    }
+
+    const claseGlobalAnterior = (estadoClase.clase || "").trim();
+    let cambiados = 0;
+    (estadoClase.alumnos || []).forEach((al) => {
+      const cAl = (al.clase || claseGlobalAnterior || "Sin clase").trim() || "Sin clase";
+      if (cAl === actual) {
+        al.clase = nuevo;
+        cambiados++;
+      }
+    });
+
+    if (claseGlobalAnterior === actual) {
+      estadoClase.clase = nuevo;
+      if ($("imp-clase")) $("imp-clase").value = nuevo;
+    }
+
+    const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+    if (activo && $("f-grupo")) {
+      $("f-grupo").value = activo.clase || estadoClase.clase;
+    }
+
+    guardarEstado();
+    renderListaAlumnos();
+    if (filtroClaseEl) {
+      filtroClaseEl.value = nuevo;
+      renderListaAlumnos();
+    }
+    if (typeof actualizarSelectoresObservaciones === "function") {
+      actualizarSelectoresObservaciones();
+    }
+    avisarImport(
+      "Clase renombrada de «" + actual + "» a «" + nuevo + "»" +
+      (cambiados ? " (" + cambiados + (cambiados === 1 ? " alumno/a actualizado" : " alumnos/as actualizados") + ")." : "."),
+      "ok"
+    );
   });
 }
 
