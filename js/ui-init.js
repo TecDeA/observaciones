@@ -378,10 +378,16 @@ function actualizarSelectoresObservaciones() {
     selAlumno.value = activo.id;
   } else {
     selAlumno.value = "";
+    if (!claseFiltro) {
+      estadoClase.activoId = null;
+      if ($("f-nombre")) $("f-nombre").value = "";
+      if ($("f-grupo")) $("f-grupo").value = "";
+    }
   }
   actualizarEstadoControlesObs();
   renderSelectorObsActiva();
   renderListaMasivaObs();
+  if (typeof actualizar === "function") actualizar();
 }
 
 const obsSelClaseEl = document.getElementById("obs-sel-clase");
@@ -405,15 +411,21 @@ if (obsSelClaseEl && obsSelAlumnoEl) {
       obsSelAlumnoEl.appendChild(opt);
     });
     estadoClase.activoId = null;
+    if ($("f-nombre")) $("f-nombre").value = "";
+    if ($("f-grupo")) $("f-grupo").value = "";
     actualizarEstadoControlesObs();
     renderListaMasivaObs();
+    if (typeof actualizar === "function") actualizar();
   });
 
   obsSelAlumnoEl.addEventListener("change", () => {
     const id = obsSelAlumnoEl.value;
     if (!id) {
       estadoClase.activoId = null;
+      if ($("f-nombre")) $("f-nombre").value = "";
+      if ($("f-grupo")) $("f-grupo").value = "";
       actualizarEstadoControlesObs();
+      if (typeof actualizar === "function") actualizar();
       return;
     }
     const al = (estadoClase.alumnos || []).find((a) => a.id === id);
