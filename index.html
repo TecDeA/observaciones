@@ -619,8 +619,6 @@
       <button type="button" class="btn principal small" id="btn-pdf-clase" disabled>PDF de toda la clase</button>
       <button type="button" class="btn small" id="btn-exportar-csv" disabled>Exportar CSV</button>
       <button type="button" class="btn small" id="btn-exportar-json" disabled>Exportar JSON</button>
-      <button type="button" class="btn small" id="btn-aplicar-todos" disabled>Aplicar selección actual a toda la clase</button>
-      <button type="button" class="btn small" id="btn-aplicar-sin" disabled>Aplicar solo a quien no tiene comentario</button>
       <button type="button" class="btn small" id="btn-deshacer" disabled>Deshacer</button>
       <button type="button" class="btn small peligro" id="btn-borrar-guardados">Borrar datos guardados</button>
     </div>
@@ -677,11 +675,31 @@
         <span class="nota" id="progreso-nota">Elige al menos una frase para generar el PDF.</span>
       </div>
 
-      <div class="obs-etiquetas-bar" id="obs-selector-alumno-bar" aria-label="Seleccionar clase y alumno">
+      <div class="obs-etiquetas-bar" id="obs-selector-alumno-bar" aria-label="Seleccionar grupo y alumno">
+        <span class="lbl">Grupo:</span>
+        <select id="obs-sel-clase" aria-label="Grupo"></select>
         <span class="lbl">Alumno/a:</span>
-        <select id="obs-sel-clase" aria-label="Clase"></select>
-        <select id="obs-sel-alumno" aria-label="Alumno o alumna"></select>
+        <select id="obs-sel-alumno" aria-label="Alumno o alumna" disabled></select>
+        <button type="button" class="btn small" id="btn-obs-nueva" disabled>Nueva obs.</button>
+        <button type="button" class="btn small peligro" id="btn-obs-eliminar" disabled>Eliminar obs.</button>
+        <button type="button" class="btn small" id="btn-obs-masivo-toggle" disabled>Aplicar a varios…</button>
       </div>
+
+      <div class="card" id="obs-masivo-panel" hidden style="margin-bottom:.75rem; padding:.85rem 1rem">
+        <p style="margin:0 0 .5rem; font-weight:700">Aplicar observación actual a varios alumnos del grupo</p>
+        <div style="display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.6rem">
+          <button type="button" class="btn small" id="btn-obs-masivo-todos">Seleccionar todos</button>
+          <button type="button" class="btn small" id="btn-obs-masivo-ninguno">Ninguno</button>
+        </div>
+        <div id="obs-masivo-lista" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:.35rem .75rem; margin-bottom:.75rem"></div>
+        <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap">
+          <button type="button" class="btn principal small" id="btn-obs-masivo-aplicar">Aplicar a seleccionados</button>
+          <button type="button" class="btn small" id="btn-obs-masivo-cerrar">Cerrar</button>
+          <span id="obs-masivo-estado" class="estado-import" role="status" aria-live="polite" style="margin:0"></span>
+        </div>
+      </div>
+
+      <p id="obs-requiere-grupo" class="hint" style="margin:.25rem 0 .75rem">Selecciona un grupo para empezar a gestionar observaciones.</p>
 
       <div class="obs-etiquetas-bar" id="obs-etiqueta-bar" aria-label="Etiqueta de evaluación o momento">
         <span class="lbl">Evaluación / momento:</span>
@@ -1272,8 +1290,8 @@ function renderClase() {
     banner.hidden = true;
   }
 
-  ["btn-pdf-clase", "btn-exportar-csv", "btn-exportar-json", "btn-aplicar-todos", "btn-aplicar-sin"]
-    .forEach(function (id) { $(id).disabled = alumnos.length === 0; });
+  ["btn-pdf-clase", "btn-exportar-csv", "btn-exportar-json"]
+    .forEach(function (id) { if ($(id)) $(id).disabled = alumnos.length === 0; });
   $("btn-deshacer").disabled = !copiaDeshacer;
 
   var filtroWrap = $("filtro-clase-wrap");
@@ -1388,21 +1406,12 @@ function renderClase() {
     var obsChips = document.createElement("div");
     obsChips.className = "alumno-obs-chips";
     obsLista.forEach(function (obs) {
-      var chipBtn = document.createElement("button");
-      chipBtn.type = "button";
-      chipBtn.className = "obs-chip-btn";
-      chipBtn.textContent = obs.etiqueta || "Sin etiqueta";
-      chipBtn.title = "Editar observación: " + (obs.etiqueta || "Sin etiqueta");
-      chipBtn.addEventListener("click", function () {
-        obsActivaId = obs.id;
-        al.niveles = sanearNiveles(obs.niveles);
-        al.terminado = !!obs.terminado;
-        estadoClase.evaluacion = obs.etiqueta || "";
-        actualizarUIEtiqueta(obs.etiqueta || "");
-        activarAlumno(al.id);
-        mostrarPantalla("observaciones");
-      });
-      obsChips.appendChild(chipBtn);
+      var chipSpan = document.createElement("span");
+      chipSpan.className = "obs-chip-btn";
+      chipSpan.style.cursor = "default";
+      chipSpan.textContent = obs.etiqueta || "Sin etiqueta";
+      chipSpan.title = "Observación asociada (se gestiona en la pestaña Observaciones)";
+      obsChips.appendChild(chipSpan);
     });
     main.appendChild(obsChips);
     fila.appendChild(main);
@@ -1936,8 +1945,8 @@ function aplicarSeleccion(soloSinComentario) {
     (soloSinComentario ? " que no tenían comentario" : " de la clase") +
     ". Puedes deshacerlo o retocar a cada uno con «Editar».", "ok");
 }
-$("btn-aplicar-todos").addEventListener("click", function () { aplicarSeleccion(false); });
-$("btn-aplicar-sin").addEventListener("click", function () { aplicarSeleccion(true); });
+if ($("btn-aplicar-todos")) $("btn-aplicar-todos").addEventListener("click", function () { aplicarSeleccion(false); });
+if ($("btn-aplicar-sin")) $("btn-aplicar-sin").addEventListener("click", function () { aplicarSeleccion(true); });
 
 $("btn-deshacer").addEventListener("click", function () {
   if (!copiaDeshacer) return;
@@ -3064,7 +3073,59 @@ document.querySelectorAll("#obs-etiqueta-bar .etiqueta-pill").forEach((btn) => {
   });
 });
 
-// Selector de clase y alumno en la pantalla de Observaciones
+// Selector de grupo y alumno en la pantalla de Observaciones
+function actualizarEstadoControlesObs() {
+  const selClase = document.getElementById("obs-sel-clase");
+  const selAlumno = document.getElementById("obs-sel-alumno");
+  const reqMsg = document.getElementById("obs-requiere-grupo");
+  const secCont = document.getElementById("secciones");
+  const etBar = document.getElementById("obs-etiqueta-bar");
+  const btnNueva = document.getElementById("btn-obs-nueva");
+  const btnEliminar = document.getElementById("btn-obs-eliminar");
+  const btnMasivo = document.getElementById("btn-obs-masivo-toggle");
+  const panelMasivo = document.getElementById("obs-masivo-panel");
+
+  const tieneGrupo = !!(selClase && selClase.value);
+  const tieneAlumno = tieneGrupo && !!(selAlumno && selAlumno.value);
+
+  if (selAlumno) selAlumno.disabled = !tieneGrupo;
+  if (reqMsg) reqMsg.hidden = tieneGrupo;
+  if (secCont) secCont.hidden = !tieneGrupo;
+  if (etBar) etBar.hidden = !tieneGrupo;
+  if (btnNueva) btnNueva.disabled = !tieneAlumno;
+  if (btnEliminar) btnEliminar.disabled = !tieneAlumno;
+  if (btnMasivo) btnMasivo.disabled = !tieneGrupo;
+  if (!tieneGrupo && panelMasivo) panelMasivo.hidden = true;
+}
+
+function renderListaMasivaObs() {
+  const selClase = document.getElementById("obs-sel-clase");
+  const cont = document.getElementById("obs-masivo-lista");
+  if (!selClase || !cont) return;
+  const claseFiltro = selClase.value;
+  cont.innerHTML = "";
+  if (!claseFiltro) return;
+  const alumnos = (estadoClase.alumnos || []).filter((al) =>
+    ((al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase") === claseFiltro
+  );
+  alumnos.forEach((al) => {
+    const label = document.createElement("label");
+    label.style.display = "flex";
+    label.style.alignItems = "center";
+    label.style.gap = ".4rem";
+    label.style.cursor = "pointer";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = al.id;
+    cb.checked = true;
+    const span = document.createElement("span");
+    span.textContent = al.nombre || "Sin nombre";
+    label.appendChild(cb);
+    label.appendChild(span);
+    cont.appendChild(label);
+  });
+}
+
 function actualizarSelectoresObservaciones() {
   const selClase = document.getElementById("obs-sel-clase");
   const selAlumno = document.getElementById("obs-sel-alumno");
@@ -3079,10 +3140,10 @@ function actualizarSelectoresObservaciones() {
 
   const prevClase = selClase.value;
   selClase.innerHTML = "";
-  const optTodas = document.createElement("option");
-  optTodas.value = "";
-  optTodas.textContent = "Todas las clases";
-  selClase.appendChild(optTodas);
+  const optVacia = document.createElement("option");
+  optVacia.value = "";
+  optVacia.textContent = "Selecciona un grupo…";
+  selClase.appendChild(optVacia);
   clases.forEach((c) => {
     const opt = document.createElement("option");
     opt.value = c;
@@ -3101,12 +3162,14 @@ function actualizarSelectoresObservaciones() {
   const claseFiltro = selClase.value;
   const filtrados = claseFiltro
     ? alumnos.filter((al) => ((al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase") === claseFiltro)
-    : alumnos;
+    : [];
 
   selAlumno.innerHTML = "";
   const optNone = document.createElement("option");
   optNone.value = "";
-  optNone.textContent = filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en esta clase";
+  optNone.textContent = !claseFiltro
+    ? "Primero selecciona un grupo…"
+    : (filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en este grupo");
   selAlumno.appendChild(optNone);
 
   filtrados.forEach((al) => {
@@ -3119,6 +3182,8 @@ function actualizarSelectoresObservaciones() {
   if (activo && filtrados.some((al) => al.id === activo.id)) {
     selAlumno.value = activo.id;
   }
+  actualizarEstadoControlesObs();
+  renderListaMasivaObs();
 }
 
 const obsSelClaseEl = document.getElementById("obs-sel-clase");
@@ -3129,11 +3194,13 @@ if (obsSelClaseEl && obsSelAlumnoEl) {
     const alumnos = estadoClase.alumnos || [];
     const filtrados = claseFiltro
       ? alumnos.filter((al) => ((al.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase") === claseFiltro)
-      : alumnos;
+      : [];
     obsSelAlumnoEl.innerHTML = "";
     const optNone = document.createElement("option");
     optNone.value = "";
-    optNone.textContent = filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en esta clase";
+    optNone.textContent = !claseFiltro
+      ? "Primero selecciona un grupo…"
+      : (filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en este grupo");
     obsSelAlumnoEl.appendChild(optNone);
     filtrados.forEach((al) => {
       const opt = document.createElement("option");
@@ -3141,11 +3208,18 @@ if (obsSelClaseEl && obsSelAlumnoEl) {
       opt.textContent = al.nombre || "Sin nombre";
       obsSelAlumnoEl.appendChild(opt);
     });
+    estadoClase.activoId = null;
+    actualizarEstadoControlesObs();
+    renderListaMasivaObs();
   });
 
   obsSelAlumnoEl.addEventListener("change", () => {
     const id = obsSelAlumnoEl.value;
-    if (!id) return;
+    if (!id) {
+      estadoClase.activoId = null;
+      actualizarEstadoControlesObs();
+      return;
+    }
     const al = (estadoClase.alumnos || []).find((a) => a.id === id);
     if (al) {
       const obsLista = observacionesDeAlumno(al);
@@ -3160,6 +3234,118 @@ if (obsSelClaseEl && obsSelAlumnoEl) {
     }
     if (typeof activarAlumno === "function") activarAlumno(id);
     if (typeof actualizar === "function") actualizar();
+    actualizarEstadoControlesObs();
+  });
+}
+
+// Nueva observación / Eliminar observación / Observación genérica masiva
+const btnObsNuevaEl = document.getElementById("btn-obs-nueva");
+if (btnObsNuevaEl) {
+  btnObsNuevaEl.addEventListener("click", () => {
+    const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+    if (!activo) return;
+    const obsLista = observacionesDeAlumno(activo);
+    const etiqueta = (document.getElementById("obs-etiqueta-custom").value || "").trim() || "Nueva";
+    const nuevaObs = { id: nuevoId(), etiqueta, niveles: nivelesVacios(), terminado: false };
+    obsLista.push(nuevaObs);
+    obsActivaId = nuevaObs.id;
+    activo.niveles = nivelesVacios();
+    activo.terminado = false;
+    estadoClase.evaluacion = etiqueta;
+    actualizarUIEtiqueta(etiqueta);
+    guardarEstado();
+    if (typeof actualizar === "function") actualizar();
+  });
+}
+
+const btnObsEliminarEl = document.getElementById("btn-obs-eliminar");
+if (btnObsEliminarEl) {
+  btnObsEliminarEl.addEventListener("click", () => {
+    const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+    if (!activo) return;
+    const obsLista = observacionesDeAlumno(activo);
+    if (!obsLista.length) return;
+    if (!confirm("¿Eliminar la observación actual de " + (activo.nombre || "este alumno/a") + "?")) return;
+    const idx = obsLista.findIndex((o) => o.id === obsActivaId);
+    obsLista.splice(idx >= 0 ? idx : 0, 1);
+    if (obsLista.length > 0) {
+      const sig = obsLista[0];
+      obsActivaId = sig.id;
+      activo.niveles = sanearNiveles(sig.niveles);
+      activo.terminado = !!sig.terminado;
+      estadoClase.evaluacion = sig.etiqueta || "";
+      actualizarUIEtiqueta(sig.etiqueta || "");
+    } else {
+      obsActivaId = null;
+      activo.niveles = nivelesVacios();
+      activo.terminado = false;
+      estadoClase.evaluacion = "";
+      actualizarUIEtiqueta("");
+    }
+    guardarEstado();
+    if (typeof actualizar === "function") actualizar();
+  });
+}
+
+const btnObsMasivoToggleEl = document.getElementById("btn-obs-masivo-toggle");
+const panelObsMasivoEl = document.getElementById("obs-masivo-panel");
+if (btnObsMasivoToggleEl && panelObsMasivoEl) {
+  btnObsMasivoToggleEl.addEventListener("click", () => {
+    panelObsMasivoEl.hidden = !panelObsMasivoEl.hidden;
+    if (!panelObsMasivoEl.hidden) renderListaMasivaObs();
+  });
+}
+const btnObsMasivoCerrarEl = document.getElementById("btn-obs-masivo-cerrar");
+if (btnObsMasivoCerrarEl && panelObsMasivoEl) {
+  btnObsMasivoCerrarEl.addEventListener("click", () => { panelObsMasivoEl.hidden = true; });
+}
+const btnObsMasivoTodosEl = document.getElementById("btn-obs-masivo-todos");
+if (btnObsMasivoTodosEl) {
+  btnObsMasivoTodosEl.addEventListener("click", () => {
+    document.querySelectorAll("#obs-masivo-lista input[type='checkbox']").forEach((cb) => { cb.checked = true; });
+  });
+}
+const btnObsMasivoNingunoEl = document.getElementById("btn-obs-masivo-ninguno");
+if (btnObsMasivoNingunoEl) {
+  btnObsMasivoNingunoEl.addEventListener("click", () => {
+    document.querySelectorAll("#obs-masivo-lista input[type='checkbox']").forEach((cb) => { cb.checked = false; });
+  });
+}
+const btnObsMasivoAplicarEl = document.getElementById("btn-obs-masivo-aplicar");
+if (btnObsMasivoAplicarEl) {
+  btnObsMasivoAplicarEl.addEventListener("click", () => {
+    const estEl = document.getElementById("obs-masivo-estado");
+    const ids = Array.from(document.querySelectorAll("#obs-masivo-lista input[type='checkbox']:checked")).map((cb) => cb.value);
+    if (ids.length === 0) {
+      if (estEl) { estEl.textContent = "Selecciona al menos un alumno/a."; estEl.className = "estado-import error"; }
+      return;
+    }
+    const niv = nivelesActuales();
+    const tieneAlguno = Object.keys(niv).some((k) => niv[k] >= 0);
+    if (!tieneAlguno) {
+      if (estEl) { estEl.textContent = "Elige al menos un nivel en las secciones antes de aplicar."; estEl.className = "estado-import error"; }
+      return;
+    }
+    const etiqueta = (estadoClase.evaluacion || "").trim() || "Genérica";
+    let aplicados = 0;
+    (estadoClase.alumnos || []).forEach((al) => {
+      if (!ids.includes(al.id)) return;
+      const obsLista = observacionesDeAlumno(al);
+      const existente = obsLista.find((o) => (o.etiqueta || "").trim() === etiqueta);
+      if (existente) {
+        existente.niveles = sanearNiveles(niv);
+      } else {
+        obsLista.push({ id: nuevoId(), etiqueta, niveles: sanearNiveles(niv), terminado: false });
+      }
+      al.niveles = sanearNiveles(niv);
+      aplicados++;
+    });
+    guardarEstado();
+    if (typeof actualizar === "function") actualizar();
+    if (estEl) {
+      estEl.textContent = "Observación aplicada a " + aplicados + (aplicados === 1 ? " alumno/a." : " alumnos/as.");
+      estEl.className = "estado-import ok";
+    }
   });
 }
 
