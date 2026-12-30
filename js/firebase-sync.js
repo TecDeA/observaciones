@@ -277,7 +277,7 @@ function guardarEstadoRemoto(datos) {
     const tarea = pendienteGuardado;
     pendienteGuardado = null;
     if (tarea) await ejecutarGuardadoRemoto(tarea.curso, tarea.copia);
-  }, 400);
+  }, 60);
 }
 
 function flushGuardadoRemoto() {
