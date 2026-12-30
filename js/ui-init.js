@@ -577,7 +577,7 @@ if (inputEtiquetaCustom) {
   });
 }
 
-// Modal emergente de observaciones de un alumno
+// Modal emergente de edición de observaciones de un alumno
 var modalObsAlumnoId = null;
 function abrirModalObservacion(al) {
   const modal = document.getElementById("modal-observacion");
@@ -586,7 +586,7 @@ function abrirModalObservacion(al) {
   const cont = document.getElementById("modal-obs-contenido");
   if (!modal || !al) return;
   modalObsAlumnoId = al.id;
-  titulo.textContent = al.nombre || "Alumno/a sin nombre";
+  titulo.textContent = "Editar observaciones — " + (al.nombre || "Alumno/a sin nombre");
   sub.textContent = [al.clase || estadoClase.clase, estadoClase.materia].filter(Boolean).join(" · ") || "Sin grupo";
   cont.innerHTML = "";
 
@@ -604,21 +604,89 @@ function abrirModalObservacion(al) {
       card.style.padding = ".75rem .9rem";
       card.style.marginBottom = ".65rem";
       card.style.background = "var(--panel-2)";
-      const h = document.createElement("div");
-      h.style.fontWeight = "700";
-      h.style.marginBottom = ".35rem";
-      h.textContent = obs.etiqueta || ("Observación " + (idx + 1));
+
+      const cab = document.createElement("div");
+      cab.style.display = "flex";
+      cab.style.gap = ".5rem";
+      cab.style.alignItems = "center";
+      cab.style.marginBottom = ".45rem";
+
+      const inpEt = document.createElement("input");
+      inpEt.type = "text";
+      inpEt.value = obs.etiqueta || ("Observación " + (idx + 1));
+      inpEt.placeholder = "Etiqueta (ej. Primera, Segunda…)";
+      inpEt.style.flex = "1";
+      inpEt.addEventListener("input", () => {
+        obs.etiqueta = inpEt.value.trim();
+        if (obsActivaId === obs.id) {
+          estadoClase.evaluacion = obs.etiqueta;
+          if (typeof actualizarUIEtiqueta === "function") actualizarUIEtiqueta(obs.etiqueta);
+        }
+        guardarEstado();
+      });
+
+      const btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn small peligro";
+      btnDel.textContent = "Eliminar";
+      btnDel.addEventListener("click", () => {
+        if (!confirm("¿Eliminar esta observación?")) return;
+        obsLista.splice(idx, 1);
+        if (obsActivaId === obs.id) {
+          obsActivaId = obsLista.length ? obsLista[0].id : null;
+          al.niveles = obsLista.length ? sanearNiveles(obsLista[0].niveles) : nivelesVacios();
+        }
+        guardarEstado();
+        if (typeof actualizar === "function") actualizar();
+        abrirModalObservacion(al);
+      });
+
+      const btnFull = document.createElement("button");
+      btnFull.type = "button";
+      btnFull.className = "btn small";
+      btnFull.textContent = "Editar niveles";
+      btnFull.addEventListener("click", () => {
+        obsActivaId = obs.id;
+        al.niveles = sanearNiveles(obs.niveles);
+        al.terminado = !!obs.terminado;
+        estadoClase.evaluacion = obs.etiqueta || "";
+        if (typeof actualizarUIEtiqueta === "function") actualizarUIEtiqueta(obs.etiqueta || "");
+        modal.hidden = true;
+        if (typeof seleccionarAlumno === "function") seleccionarAlumno(al.id, true);
+      });
+
+      cab.appendChild(inpEt);
+      cab.appendChild(btnFull);
+      cab.appendChild(btnDel);
+
       const p = document.createElement("p");
       p.style.margin = "0";
       p.style.whiteSpace = "pre-line";
+      p.style.fontSize = ".9rem";
       const tmp = { niveles: sanearNiveles(obs.niveles) };
       const texto = typeof comentarioDeAlumno === "function" ? comentarioDeAlumno(tmp) : "";
-      p.textContent = texto || "Sin frases seleccionadas en esta observación.";
-      card.appendChild(h);
+      p.textContent = texto || "Sin frases seleccionadas. Pulsa «Editar niveles» para elegirlas.";
+
+      card.appendChild(cab);
       card.appendChild(p);
       cont.appendChild(card);
     });
   }
+
+  const btnNueva = document.createElement("button");
+  btnNueva.type = "button";
+  btnNueva.className = "btn small";
+  btnNueva.textContent = "+ Nueva observación";
+  btnNueva.addEventListener("click", () => {
+    const nueva = { id: nuevoId(), etiqueta: "Nueva", niveles: nivelesVacios(), terminado: false };
+    obsLista.push(nueva);
+    obsActivaId = nueva.id;
+    guardarEstado();
+    if (typeof actualizar === "function") actualizar();
+    abrirModalObservacion(al);
+  });
+  cont.appendChild(btnNueva);
+
   modal.hidden = false;
 }
 
