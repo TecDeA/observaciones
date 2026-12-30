@@ -1404,29 +1404,6 @@ function renderClase() {
       });
       obsChips.appendChild(chipBtn);
     });
-    var addObsBtn = document.createElement("button");
-    addObsBtn.type = "button";
-    addObsBtn.className = "obs-chip-btn";
-    addObsBtn.textContent = "+ Obs.";
-    addObsBtn.title = "Añadir nueva observación";
-    addObsBtn.addEventListener("click", function () {
-      var nuevaObs = {
-        id: nuevoId(),
-        etiqueta: "Segunda",
-        niveles: nivelesVacios(),
-        terminado: false
-      };
-      obsLista.push(nuevaObs);
-      obsActivaId = nuevaObs.id;
-      al.niveles = nivelesVacios();
-      al.terminado = false;
-      estadoClase.evaluacion = nuevaObs.etiqueta;
-      actualizarUIEtiqueta(nuevaObs.etiqueta);
-      guardarEstado();
-      activarAlumno(al.id);
-      mostrarPantalla("observaciones");
-    });
-    obsChips.appendChild(addObsBtn);
     main.appendChild(obsChips);
     fila.appendChild(main);
 
