@@ -452,7 +452,6 @@ function cargarEstado() {
       };
     });
   } catch (e) { return; }
-  $("imp-clase").value = estadoClase.clase;
   $("f-materia").value = estadoClase.materia;
   $("f-evaluacion").value = estadoClase.evaluacion;
   var activo = alumnoActivo();
@@ -469,7 +468,6 @@ function poblarEditor(al) {
 }
 
 function sincronizarActivo() {
-  estadoClase.clase = $("imp-clase").value.trim();
   estadoClase.materia = $("f-materia").value.trim();
   estadoClase.evaluacion = $("f-evaluacion").value.trim();
   var al = alumnoActivo();
@@ -514,10 +512,7 @@ $("btn-desvincular").addEventListener("click", function () {
   actualizar();
   avisar("Ahora trabajas en modo individual; lo ya guardado de la clase no se ha tocado.", true);
 });
-$("imp-clase").addEventListener("input", function () {
-  estadoClase.clase = $("imp-clase").value.trim();
-  guardarEstado();
-});
+
 
 /* ---------- Lista de la clase ---------- */
 function avisarImport(mensaje, tipo) {
@@ -1073,7 +1068,7 @@ function incorporarAlumnos(resultado, origen, forzarAnadir) {
     avisarImport("No se ha encontrado ningún nombre en " + origen + ". Revisa el formato con el ejemplo de arriba.", "error");
     return;
   }
-  var claseImportada = (resultado.clase || "").trim() || $("imp-clase").value.trim();
+  var claseImportada = (resultado.clase || "").trim() || estadoClase.clase || "";
   var sustituir = !forzarAnadir && $("imp-modo").value === "sustituir";
   copiaDeshacer = JSON.parse(JSON.stringify(estadoClase));
   if (sustituir) {
@@ -1099,7 +1094,6 @@ function incorporarAlumnos(resultado, origen, forzarAnadir) {
   });
   if (claseImportada) {
     estadoClase.clase = claseImportada;
-    $("imp-clase").value = claseImportada;
   }
   $("f-materia").value = estadoClase.materia;
   $("f-evaluacion").value = estadoClase.evaluacion;
@@ -1160,7 +1154,7 @@ $("btn-importar-texto").addEventListener("click", function () {
     var clase = partes[1] || "";
     return { nombre: partes[0], clase: clase, terminado: false, niveles: nivelesVacios(), textoExtra: "" };
   });
-  incorporarAlumnos({ clase: $("imp-clase").value.trim(), alumnos: alumnos }, "el texto pegado", false);
+  incorporarAlumnos({ clase: estadoClase.clase || "", alumnos: alumnos }, "el texto pegado", false);
   $("imp-texto").value = "";
 });
 
@@ -1171,7 +1165,7 @@ function anadirAlumnoManual() {
     return;
   }
   incorporarAlumnos({
-    clase: $("imp-clase").value.trim(),
+    clase: estadoClase.clase || "",
     alumnos: [{ nombre: nombre, clase: "", nota: "", terminado: false, niveles: nivelesVacios(), textoExtra: "" }]
   }, "la lista", true);
   $("nuevo-nombre").value = "";
@@ -1222,7 +1216,6 @@ $("btn-deshacer").addEventListener("click", function () {
   if (!copiaDeshacer) return;
   estadoClase = copiaDeshacer;
   copiaDeshacer = null;
-  $("imp-clase").value = estadoClase.clase;
   $("f-materia").value = estadoClase.materia;
   $("f-evaluacion").value = estadoClase.evaluacion;
   var activo = alumnoActivo();
@@ -1251,7 +1244,6 @@ $("btn-borrar-guardados").addEventListener("click", function () {
   try { localStorage.removeItem(CLAVE_GUARDADO); } catch (e) { /* sin almacenamiento */ }
   estadoClase = { clase: "", materia: "", evaluacion: "", activoId: null, alumnos: [] };
   copiaDeshacer = null;
-  $("imp-clase").value = "";
   ["f-nombre", "f-grupo", "f-materia"].forEach(function (id) { $(id).value = ""; });
   $("f-evaluacion").value = "";
   aplicarNiveles(nivelesVacios());

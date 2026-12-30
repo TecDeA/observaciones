@@ -177,7 +177,6 @@ function aplicarEstadoRemotoEnUI(datos) {
     }
     return item;
   });
-  $("imp-clase").value = estadoClase.clase;
   $("f-materia").value = estadoClase.materia;
   $("f-evaluacion").value = estadoClase.evaluacion;
   const activo = alumnoActivo();

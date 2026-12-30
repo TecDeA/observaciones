@@ -86,7 +86,6 @@ if (btnNuevaClaseEl && inputNuevaClaseEl) {
     if (!Array.isArray(estadoClase.clasesExtra)) estadoClase.clasesExtra = [];
     if (!estadoClase.clasesExtra.includes(nombre)) estadoClase.clasesExtra.push(nombre);
     estadoClase.clase = nombre;
-    if ($("imp-clase")) $("imp-clase").value = "";
     inputNuevaClaseEl.value = "";
     guardarEstado();
     if (typeof renderClase === "function") renderClase();
@@ -143,7 +142,6 @@ if (btnRenombrarClaseEl && filtroClaseEl) {
 
     if (claseGlobalAnterior === actual) {
       estadoClase.clase = nuevo;
-      if ($("imp-clase")) $("imp-clase").value = nuevo;
     }
 
     const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
