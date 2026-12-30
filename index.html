@@ -3024,10 +3024,10 @@ if (btnRenombrarClaseEl && filtroClaseEl) {
     }
 
     guardarEstado();
-    renderListaAlumnos();
+    if (typeof renderClase === "function") renderClase();
     if (filtroClaseEl) {
       filtroClaseEl.value = nuevo;
-      renderListaAlumnos();
+      if (typeof renderClase === "function") renderClase();
     }
     if (typeof actualizarSelectoresObservaciones === "function") {
       actualizarSelectoresObservaciones();
