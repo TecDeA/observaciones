@@ -577,6 +577,71 @@ if (inputEtiquetaCustom) {
   });
 }
 
+// Modal emergente de observaciones de un alumno
+var modalObsAlumnoId = null;
+function abrirModalObservacion(al) {
+  const modal = document.getElementById("modal-observacion");
+  const titulo = document.getElementById("modal-obs-titulo");
+  const sub = document.getElementById("modal-obs-sub");
+  const cont = document.getElementById("modal-obs-contenido");
+  if (!modal || !al) return;
+  modalObsAlumnoId = al.id;
+  titulo.textContent = al.nombre || "Alumno/a sin nombre";
+  sub.textContent = [al.clase || estadoClase.clase, estadoClase.materia].filter(Boolean).join(" · ") || "Sin grupo";
+  cont.innerHTML = "";
+
+  const obsLista = typeof observacionesDeAlumno === "function" ? observacionesDeAlumno(al) : [];
+  if (!obsLista.length) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "Este alumno/a todavía no tiene observaciones.";
+    cont.appendChild(p);
+  } else {
+    obsLista.forEach((obs, idx) => {
+      const card = document.createElement("div");
+      card.style.border = "1px solid var(--line)";
+      card.style.borderRadius = "10px";
+      card.style.padding = ".75rem .9rem";
+      card.style.marginBottom = ".65rem";
+      card.style.background = "var(--panel-2)";
+      const h = document.createElement("div");
+      h.style.fontWeight = "700";
+      h.style.marginBottom = ".35rem";
+      h.textContent = obs.etiqueta || ("Observación " + (idx + 1));
+      const p = document.createElement("p");
+      p.style.margin = "0";
+      p.style.whiteSpace = "pre-line";
+      const tmp = { niveles: sanearNiveles(obs.niveles) };
+      const texto = typeof comentarioDeAlumno === "function" ? comentarioDeAlumno(tmp) : "";
+      p.textContent = texto || "Sin frases seleccionadas en esta observación.";
+      card.appendChild(h);
+      card.appendChild(p);
+      cont.appendChild(card);
+    });
+  }
+  modal.hidden = false;
+}
+
+const modalObsEl = document.getElementById("modal-observacion");
+const btnModalObsCerrar = document.getElementById("btn-modal-obs-cerrar");
+const btnModalObsEditar = document.getElementById("btn-modal-obs-editar");
+if (btnModalObsCerrar && modalObsEl) {
+  btnModalObsCerrar.addEventListener("click", () => { modalObsEl.hidden = true; });
+}
+if (modalObsEl) {
+  modalObsEl.addEventListener("click", (e) => {
+    if (e.target === modalObsEl) modalObsEl.hidden = true;
+  });
+}
+if (btnModalObsEditar && modalObsEl) {
+  btnModalObsEditar.addEventListener("click", () => {
+    modalObsEl.hidden = true;
+    if (modalObsAlumnoId && typeof seleccionarAlumno === "function") {
+      seleccionarAlumno(modalObsAlumnoId, true);
+    }
+  });
+}
+
 if ('serviceWorker' in navigator) {
   const pedirVersionSW = (worker) => {
     if (!worker) return;

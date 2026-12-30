@@ -693,6 +693,10 @@ function renderClase() {
       acciones.appendChild(b);
       return b;
     }
+    var btnVerModal = boton("Ver obs.", "", function () {
+      if (typeof abrirModalObservacion === "function") abrirModalObservacion(al);
+    });
+    btnVerModal.title = "Ver las observaciones de este alumno/a en una ventana emergente";
     var btnEditar = boton(activo && activo.id === al.id ? "Viendo" : "Observaciones", "", function () {
       seleccionarAlumno(al.id, true);
     });

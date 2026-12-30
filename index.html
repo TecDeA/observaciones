@@ -341,6 +341,20 @@
 
 <div id="imprimible" aria-hidden="true"></div>
 
+<div id="modal-observacion" class="auth-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="modal-obs-titulo">
+  <div class="auth-card" style="max-width:680px; width:94%; max-height:85vh; overflow:auto">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:.75rem; margin-bottom:.75rem">
+      <h2 id="modal-obs-titulo" style="margin:0">Observación del alumno/a</h2>
+      <button type="button" class="btn small" id="btn-modal-obs-cerrar">Cerrar</button>
+    </div>
+    <p id="modal-obs-sub" class="hint" style="margin-top:0"></p>
+    <div id="modal-obs-contenido"></div>
+    <div style="display:flex; justify-content:flex-end; gap:.5rem; margin-top:1rem">
+      <button type="button" class="btn principal small" id="btn-modal-obs-editar">Ir a Observaciones</button>
+    </div>
+  </div>
+</div>
+
 <script src="./js/app.js"></script>
 <script type="module" src="./js/firebase-sync.js"></script>
 <script src="./js/ui-init.js"></script>
