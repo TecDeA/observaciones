@@ -342,7 +342,7 @@ function actualizarSelectoresObservaciones() {
   selClase.innerHTML = "";
   const optVacia = document.createElement("option");
   optVacia.value = "";
-  optVacia.textContent = "Selecciona un grupo…";
+  optVacia.textContent = "Seleccionar...";
   selClase.appendChild(optVacia);
   clases.forEach((c) => {
     const opt = document.createElement("option");
@@ -351,12 +351,10 @@ function actualizarSelectoresObservaciones() {
     selClase.appendChild(opt);
   });
 
-  const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
-  if (activo) {
-    const cAct = (activo.clase || estadoClase.clase || "Sin clase").trim() || "Sin clase";
-    if (clases.includes(cAct)) selClase.value = cAct;
-  } else if (prevClase && clases.includes(prevClase)) {
+  if (prevClase && clases.includes(prevClase)) {
     selClase.value = prevClase;
+  } else {
+    selClase.value = "";
   }
 
   const claseFiltro = selClase.value;
@@ -367,9 +365,7 @@ function actualizarSelectoresObservaciones() {
   selAlumno.innerHTML = "";
   const optNone = document.createElement("option");
   optNone.value = "";
-  optNone.textContent = !claseFiltro
-    ? "Primero selecciona un grupo…"
-    : (filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en este grupo");
+  optNone.textContent = "Seleccionar...";
   selAlumno.appendChild(optNone);
 
   filtrados.forEach((al) => {
@@ -379,8 +375,11 @@ function actualizarSelectoresObservaciones() {
     selAlumno.appendChild(opt);
   });
 
-  if (activo && filtrados.some((al) => al.id === activo.id)) {
+  const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+  if (activo && claseFiltro && filtrados.some((al) => al.id === activo.id)) {
     selAlumno.value = activo.id;
+  } else {
+    selAlumno.value = "";
   }
   actualizarEstadoControlesObs();
   renderSelectorObsActiva();
@@ -399,9 +398,7 @@ if (obsSelClaseEl && obsSelAlumnoEl) {
     obsSelAlumnoEl.innerHTML = "";
     const optNone = document.createElement("option");
     optNone.value = "";
-    optNone.textContent = !claseFiltro
-      ? "Primero selecciona un grupo…"
-      : (filtrados.length ? "Selecciona un alumno/a…" : "Sin alumnado en este grupo");
+    optNone.textContent = "Seleccionar...";
     obsSelAlumnoEl.appendChild(optNone);
     filtrados.forEach((al) => {
       const opt = document.createElement("option");

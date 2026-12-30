@@ -266,16 +266,23 @@
         <span class="nota" id="progreso-nota">Elige al menos una frase para generar el PDF.</span>
       </div>
 
-      <div class="obs-etiquetas-bar" id="obs-selector-alumno-bar" aria-label="Seleccionar grupo y alumno">
-        <span class="lbl">Grupo:</span>
-        <select id="obs-sel-clase" aria-label="Grupo"></select>
-        <span class="lbl">Alumno/a:</span>
-        <select id="obs-sel-alumno" aria-label="Alumno o alumna" disabled></select>
-        <span class="lbl">Obs.:</span>
-        <select id="obs-sel-activa" aria-label="Observación activa" disabled></select>
-        <button type="button" class="btn small" id="btn-obs-nueva" disabled>Nueva obs.</button>
-        <button type="button" class="btn small peligro" id="btn-obs-eliminar" disabled>Eliminar obs.</button>
-        <button type="button" class="btn small" id="btn-obs-masivo-toggle" disabled>Aplicar a varios…</button>
+      <div class="obs-etiquetas-bar" id="obs-selector-alumno-bar" aria-label="Seleccionar grupo, alumno y evaluación" style="flex-direction:column; align-items:stretch; gap:.6rem">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:.45rem">
+          <span class="lbl">Grupo:</span>
+          <select id="obs-sel-clase" aria-label="Grupo"></select>
+          <span class="lbl">Alumno/a:</span>
+          <select id="obs-sel-alumno" aria-label="Alumno o alumna" disabled></select>
+          <button type="button" class="btn small" id="btn-obs-nueva" disabled>Nueva obs.</button>
+          <button type="button" class="btn small peligro" id="btn-obs-eliminar" disabled>Eliminar obs.</button>
+          <button type="button" class="btn small" id="btn-obs-masivo-toggle" disabled>Aplicar a varios…</button>
+        </div>
+        <div id="obs-etiqueta-bar" aria-label="Etiqueta de evaluación o momento" style="display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; border-top:1px solid var(--line); padding-top:.55rem">
+          <span class="lbl">Evaluación / momento:</span>
+          <button type="button" class="etiqueta-pill" data-etiqueta="Primera">Primera</button>
+          <button type="button" class="etiqueta-pill" data-etiqueta="Segunda">Segunda</button>
+          <button type="button" class="etiqueta-pill" data-etiqueta="Ordinaria">Ordinaria</button>
+          <input type="text" id="obs-etiqueta-custom" autocomplete="off" placeholder="Otro momento (ej. Inicial, Recuperación)">
+        </div>
       </div>
 
       <div class="card" id="obs-masivo-panel" hidden style="margin-bottom:.75rem; padding:.85rem 1rem">
@@ -293,14 +300,6 @@
       </div>
 
       <p id="obs-requiere-grupo" class="hint" style="margin:.25rem 0 .75rem">Selecciona un grupo para empezar a gestionar observaciones.</p>
-
-      <div class="obs-etiquetas-bar" id="obs-etiqueta-bar" aria-label="Etiqueta de evaluación o momento">
-        <span class="lbl">Evaluación / momento:</span>
-        <button type="button" class="etiqueta-pill" data-etiqueta="Primera">Primera</button>
-        <button type="button" class="etiqueta-pill" data-etiqueta="Segunda">Segunda</button>
-        <button type="button" class="etiqueta-pill" data-etiqueta="Ordinaria">Ordinaria</button>
-        <input type="text" id="obs-etiqueta-custom" autocomplete="off" placeholder="Otro momento (ej. Inicial, Recuperación)">
-      </div>
 
       <div id="secciones"></div>
     </main>
