@@ -220,6 +220,7 @@ document.querySelectorAll("#obs-etiqueta-bar .etiqueta-pill").forEach((btn) => {
 function actualizarEstadoControlesObs() {
   const selClase = document.getElementById("obs-sel-clase");
   const selAlumno = document.getElementById("obs-sel-alumno");
+  const selActiva = document.getElementById("obs-sel-activa");
   const reqMsg = document.getElementById("obs-requiere-grupo");
   const secCont = document.getElementById("secciones");
   const etBar = document.getElementById("obs-etiqueta-bar");
@@ -232,6 +233,7 @@ function actualizarEstadoControlesObs() {
   const tieneAlumno = tieneGrupo && !!(selAlumno && selAlumno.value);
 
   if (selAlumno) selAlumno.disabled = !tieneGrupo;
+  if (selActiva) selActiva.disabled = !tieneAlumno;
   if (reqMsg) reqMsg.hidden = tieneGrupo;
   if (secCont) secCont.hidden = !tieneGrupo;
   if (etBar) etBar.hidden = !tieneGrupo;
@@ -239,6 +241,61 @@ function actualizarEstadoControlesObs() {
   if (btnEliminar) btnEliminar.disabled = !tieneAlumno;
   if (btnMasivo) btnMasivo.disabled = !tieneGrupo;
   if (!tieneGrupo && panelMasivo) panelMasivo.hidden = true;
+}
+
+function renderSelectorObsActiva() {
+  const selActiva = document.getElementById("obs-sel-activa");
+  if (!selActiva) return;
+  selActiva.innerHTML = "";
+  const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+  if (!activo) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Sin alumno";
+    selActiva.appendChild(opt);
+    selActiva.disabled = true;
+    return;
+  }
+  const obsLista = observacionesDeAlumno(activo);
+  if (!obsLista.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Sin observaciones";
+    selActiva.appendChild(opt);
+    selActiva.disabled = true;
+    return;
+  }
+  obsLista.forEach((o, idx) => {
+    const opt = document.createElement("option");
+    opt.value = o.id;
+    opt.textContent = o.etiqueta || ("Observación " + (idx + 1));
+    selActiva.appendChild(opt);
+  });
+  if (obsActivaId && obsLista.some((o) => o.id === obsActivaId)) {
+    selActiva.value = obsActivaId;
+  } else {
+    obsActivaId = obsLista[0].id;
+    selActiva.value = obsActivaId;
+  }
+  selActiva.disabled = false;
+}
+
+const obsSelActivaEl = document.getElementById("obs-sel-activa");
+if (obsSelActivaEl) {
+  obsSelActivaEl.addEventListener("change", () => {
+    const activo = typeof alumnoActivo === "function" ? alumnoActivo() : null;
+    if (!activo) return;
+    const obsLista = observacionesDeAlumno(activo);
+    const obs = obsLista.find((o) => o.id === obsSelActivaEl.value);
+    if (!obs) return;
+    obsActivaId = obs.id;
+    activo.niveles = sanearNiveles(obs.niveles);
+    activo.terminado = !!obs.terminado;
+    estadoClase.evaluacion = obs.etiqueta || "";
+    actualizarUIEtiqueta(obs.etiqueta || "");
+    if (typeof poblarEditor === "function") poblarEditor(activo);
+    if (typeof actualizar === "function") actualizar();
+  });
 }
 
 function renderListaMasivaObs() {
@@ -326,6 +383,7 @@ function actualizarSelectoresObservaciones() {
     selAlumno.value = activo.id;
   }
   actualizarEstadoControlesObs();
+  renderSelectorObsActiva();
   renderListaMasivaObs();
 }
 

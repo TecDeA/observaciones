@@ -220,7 +220,10 @@ function actualizar() {
   sub.hidden = evaluacion === "";
 
   var texto = $("doc-texto");
-  if (n === 0) {
+  if (!alumnoActivo()) {
+    texto.textContent = "Selecciona un grupo y un alumno/a para ver o editar su observación.";
+    texto.classList.add("vacio");
+  } else if (n === 0) {
     texto.textContent = "Todavía no has seleccionado ninguna frase. Elige un nivel en alguna de las secciones y el texto aparecerá aquí.";
     texto.classList.add("vacio");
   } else {
@@ -690,7 +693,7 @@ function renderClase() {
       acciones.appendChild(b);
       return b;
     }
-    var btnEditar = boton(activo && activo.id === al.id ? "Editando" : "Editar", "", function () {
+    var btnEditar = boton(activo && activo.id === al.id ? "Viendo" : "Observaciones", "", function () {
       seleccionarAlumno(al.id, true);
     });
     if (activo && activo.id === al.id) btnEditar.disabled = true;
