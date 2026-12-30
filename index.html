@@ -1323,7 +1323,7 @@ function renderClase() {
         var sel = $("filtro-clase");
         if (sel) {
           sel.value = c;
-          renderListaAlumnos();
+          renderClase();
         }
         var alumnadoPanel = document.querySelector(".alumnado-panel");
         if (alumnadoPanel) {
@@ -2927,7 +2927,7 @@ cargarCursosDesdeFirebase()
 const filtroClaseEl = document.getElementById("filtro-clase");
 if (filtroClaseEl) {
   filtroClaseEl.addEventListener("change", () => {
-    if (typeof renderListaAlumnos === "function") renderListaAlumnos();
+    if (typeof renderClase === "function") renderClase();
   });
 }
 
@@ -2942,23 +2942,34 @@ if (btnAyudaEl && panelAyudaEl) {
   });
 }
 
-// Crear nueva clase desde Alumnado de la clase
+// Crear nueva clase desde Gestión de clases
 const btnNuevaClaseEl = document.getElementById("btn-nueva-clase");
 const inputNuevaClaseEl = document.getElementById("nueva-clase-nombre");
 if (btnNuevaClaseEl && inputNuevaClaseEl) {
   btnNuevaClaseEl.addEventListener("click", () => {
     const nombre = inputNuevaClaseEl.value.trim();
-    if (!nombre) return;
+    if (!nombre) {
+      avisarImport("Escribe un nombre para la nueva clase.", "error");
+      return;
+    }
     if (!Array.isArray(estadoClase.clasesExtra)) estadoClase.clasesExtra = [];
     if (!estadoClase.clasesExtra.includes(nombre)) estadoClase.clasesExtra.push(nombre);
     estadoClase.clase = nombre;
+    if ($("imp-clase")) $("imp-clase").value = "";
     inputNuevaClaseEl.value = "";
     guardarEstado();
-    renderListaAlumnos();
+    if (typeof renderClase === "function") renderClase();
     if (filtroClaseEl) {
       filtroClaseEl.value = nombre;
-      renderListaAlumnos();
+      if (typeof renderClase === "function") renderClase();
     }
+    if (typeof actualizarSelectoresObservaciones === "function") {
+      actualizarSelectoresObservaciones();
+    }
+    avisarImport("Clase «" + nombre + "» creada.", "ok");
+  });
+  inputNuevaClaseEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); btnNuevaClaseEl.click(); }
   });
 }
 
@@ -3044,7 +3055,8 @@ if (btnAlumnadoAnadirEl && inputAlumnadoNombreEl) {
     });
     inputAlumnadoNombreEl.value = "";
     guardarEstado();
-    renderListaAlumnos();
+    if (typeof renderClase === "function") renderClase();
+    if (typeof actualizarSelectoresObservaciones === "function") actualizarSelectoresObservaciones();
   };
   btnAlumnadoAnadirEl.addEventListener("click", anadirEnClase);
   inputAlumnadoNombreEl.addEventListener("keydown", (e) => {
