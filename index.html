@@ -87,16 +87,19 @@
     display:flex; flex-wrap:wrap; align-items:center; gap:.45rem;
     margin-bottom:1rem; padding:.75rem .9rem;
     background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    max-width:100%; box-sizing:border-box;
   }
   .obs-etiquetas-bar .lbl{font-size:.86rem; font-weight:700; color:var(--muted); margin-right:.25rem}
+  .obs-etiquetas-bar select{max-width:100%; min-width:0; box-sizing:border-box}
   .etiqueta-pill{
     padding:.35rem .7rem; border-radius:999px; border:1px solid var(--line);
     background:var(--panel-2); font-size:.84rem; font-weight:600; cursor:pointer; min-height:2rem;
+    max-width:100%; white-space:normal; overflow-wrap:anywhere; box-sizing:border-box;
   }
   .etiqueta-pill.activa{background:var(--accent); color:#fff; border-color:var(--accent)}
   .obs-etiquetas-bar input{
-    flex:1; min-width:140px; padding:.3rem .6rem; border-radius:8px;
-    border:1px solid var(--line); background:var(--panel-2); font-size:.85rem;
+    flex:1; min-width:120px; max-width:100%; padding:.3rem .6rem; border-radius:8px;
+    border:1px solid var(--line); background:var(--panel-2); font-size:.85rem; box-sizing:border-box;
   }
   .alumno-obs-chips{display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.35rem}
   .obs-chip-btn{
@@ -1234,8 +1237,22 @@ function seleccionarAlumno(id, desplazar) {
   estadoClase.alumnos.forEach(function (a) { if (a.id === id) al = a; });
   if (!al) return;
   estadoClase.activoId = id;
+  if (typeof observacionesDeAlumno === "function") {
+    var obsLista = observacionesDeAlumno(al);
+    if (obsLista.length > 0) {
+      var obs = obsLista[0];
+      obsActivaId = obs.id;
+      al.niveles = sanearNiveles(obs.niveles);
+      al.terminado = !!obs.terminado;
+      estadoClase.evaluacion = obs.etiqueta || "";
+      if (typeof actualizarUIEtiqueta === "function") actualizarUIEtiqueta(obs.etiqueta || "");
+    }
+  }
   poblarEditor(al);
   actualizar();
+  if (typeof actualizarSelectoresObservaciones === "function") {
+    actualizarSelectoresObservaciones();
+  }
   if (desplazar) {
     mostrarPantalla("observaciones");
     window.scrollTo({ top: 0, behavior: "smooth" });
