@@ -1,8 +1,12 @@
-const SW_VERSION = 'v1.0.21';
+const SW_VERSION = 'v1.0.22';
 const CACHE_NAME = `observaciones-pwa-${SW_VERSION}`;
 const APP_SHELL = [
   './',
   './index.html',
+  './css/styles.css',
+  './js/app.js',
+  './js/firebase-sync.js',
+  './js/ui-init.js',
   './manifest.json',
   './img/icon.svg',
   './img/icon-192.png',
