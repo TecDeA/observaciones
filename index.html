@@ -2288,7 +2288,7 @@ if (estadoClase.alumnos.length) {
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getDatabase, ref, get, set, update, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getDatabase, ref, get, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAsJ3PnUTp7SOizYQgoKbnMBJoaRKNIbMM",
@@ -2386,6 +2386,38 @@ function limpiarUsuario(u) {
 let sesion = null; // { usuario, nombre, rol }
 let timerGuardado = null;
 let editandoUsuario = null;
+let unsubscribeEstado = null;
+let cursoSuscrito = null;
+let ultimoTimestampRemoto = 0;
+const DEVICE_ID_KEY = "obs_fb_device_id_v1";
+const DEVICE_ID = (() => {
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id) {
+      id = "dev-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch (e) {
+    return "dev-" + Math.random().toString(36).slice(2, 8);
+  }
+})();
+
+function actualizarIndicadorSync(texto, esError) {
+  let el = document.getElementById("sync-status-chip");
+  if (!el) {
+    const badge = document.getElementById("sesion-usuario");
+    if (!badge || !badge.parentNode) return;
+    el = document.createElement("span");
+    el.id = "sync-status-chip";
+    el.className = "chip";
+    el.style.marginLeft = ".4rem";
+    el.style.fontSize = ".78rem";
+    badge.parentNode.insertBefore(el, badge.nextSibling);
+  }
+  el.textContent = texto;
+  el.style.color = esError ? "var(--danger, #b42318)" : "";
+}
 
 async function asegurarAdminInicial() {
   const adminRef = ref(db, `${RAIZ}/usuarios/admin`);
@@ -2403,24 +2435,37 @@ async function asegurarAdminInicial() {
 }
 
 function aplicarEstadoRemotoEnUI(datos) {
-  const vacio = { clase: "", materia: "", evaluacion: "", activoId: null, alumnos: [] };
+  const vacio = { clase: "", materia: "", evaluacion: "", activoId: null, clasesExtra: [], alumnos: [] };
   const d = datos && Array.isArray(datos.alumnos) ? datos : vacio;
+  if (typeof d.updatedAt === "number") {
+    ultimoTimestampRemoto = Math.max(ultimoTimestampRemoto, d.updatedAt);
+  }
+  const copiaLocal = Object.assign({}, d, {
+    clasesExtra: Array.isArray(d.clasesExtra) ? d.clasesExtra.slice() : []
+  });
   try {
-    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(d));
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(copiaLocal));
   } catch (e) {}
   estadoClase.clase = String(d.clase || "");
   estadoClase.materia = String(d.materia || "");
   estadoClase.evaluacion = String(d.evaluacion || "");
+  estadoClase.clasesExtra = Array.isArray(d.clasesExtra) ? d.clasesExtra.slice() : [];
   estadoClase.activoId = d.activoId || null;
-  estadoClase.alumnos = d.alumnos.map(al => ({
-    id: String(al.id || nuevoId()),
-    nombre: String(al.nombre || ""),
-    clase: String(al.clase || ""),
-    nota: String(al.nota == null ? "" : al.nota),
-    terminado: !!al.terminado,
-    niveles: sanearNiveles(al.niveles),
-    textoExtra: String(al.textoExtra || "")
-  }));
+  estadoClase.alumnos = d.alumnos.map(al => {
+    const item = {
+      id: String(al.id || nuevoId()),
+      nombre: String(al.nombre || ""),
+      clase: String(al.clase || ""),
+      nota: String(al.nota == null ? "" : al.nota),
+      terminado: !!al.terminado,
+      niveles: sanearNiveles(al.niveles),
+      textoExtra: String(al.textoExtra || "")
+    };
+    if (Array.isArray(al.observaciones)) {
+      item.observaciones = al.observaciones;
+    }
+    return item;
+  });
   $("imp-clase").value = estadoClase.clase;
   $("f-materia").value = estadoClase.materia;
   $("f-evaluacion").value = estadoClase.evaluacion;
@@ -2430,34 +2475,92 @@ function aplicarEstadoRemotoEnUI(datos) {
     estadoClase.activoId = null;
     $("f-nombre").value = "";
     $("f-grupo").value = "";
-    // sin campo de nota
   }
+  // Evitar eco: aplicar un estado remoto NO debe volver a enviarlo a Firebase
+  suprimirGuardado = true;
   actualizar();
+  suprimirGuardado = false;
+  if (typeof actualizarSelectoresObservaciones === "function") {
+    actualizarSelectoresObservaciones();
+  }
+}
+
+function detenerSuscripcionEstado() {
+  if (typeof unsubscribeEstado === "function") {
+    unsubscribeEstado();
+    unsubscribeEstado = null;
+  }
+  cursoSuscrito = null;
+}
+
+function suscribirEstadoRemoto(curso) {
+  if (!curso) return;
+  if (cursoSuscrito === curso && typeof unsubscribeEstado === "function") return;
+  detenerSuscripcionEstado();
+  cursoSuscrito = curso;
+  const ruta = `${RAIZ}/cursos/${curso}/estado`;
+  unsubscribeEstado = onValue(ref(db, ruta), (snap) => {
+    const val = snap.exists() ? snap.val() : null;
+    // Ignorar el eco de un guardado propio reciente
+    if (val && val.updatedBy === DEVICE_ID && typeof val.updatedAt === "number" && val.updatedAt <= ultimoTimestampRemoto) {
+      actualizarIndicadorSync("Sincronizado", false);
+      return;
+    }
+    // Si hay un guardado local pendiente en vuelo, no pisar lo que el usuario está escribiendo
+    if (pendienteGuardado && pendienteGuardado.curso === curso) {
+      return;
+    }
+    aplicarEstadoRemotoEnUI(val);
+    actualizarIndicadorSync("Sincronizado", false);
+  }, (err) => {
+    console.error("Error en suscripción en tiempo real a Firebase:", err);
+    actualizarIndicadorSync("Sin conexión", true);
+  });
 }
 
 async function cargarEstadoRemoto() {
   const curso = document.getElementById("fb-curso").value;
+  if (!curso) return;
   const ruta = `${RAIZ}/cursos/${curso}/estado`;
-  const snap = await get(ref(db, ruta));
-  aplicarEstadoRemotoEnUI(snap.exists() ? snap.val() : null);
-  avisarImport(`Curso ${curso} cargado (${estadoClase.alumnos.length} alumnos/as).`, "ok");
+  try {
+    const snap = await get(ref(db, ruta));
+    aplicarEstadoRemotoEnUI(snap.exists() ? snap.val() : null);
+    avisarImport(`Curso ${curso} cargado (${estadoClase.alumnos.length} alumnos/as).`, "ok");
+    actualizarIndicadorSync("Sincronizado", false);
+    suscribirEstadoRemoto(curso);
+  } catch (e) {
+    console.error("Error cargando estado remoto:", e);
+    actualizarIndicadorSync("Error al cargar", true);
+    avisarImport("No se pudo sincronizar con Firebase: " + (e && e.message ? e.message : e), "error");
+  }
 }
 
 let pendienteGuardado = null;
 
 async function ejecutarGuardadoRemoto(curso, copia) {
+  if (!curso) return;
   try {
+    actualizarIndicadorSync("Guardando…", false);
     await set(ref(db, `${RAIZ}/cursos/${curso}/estado`), copia);
+    actualizarIndicadorSync("Sincronizado", false);
   } catch (e) {
     console.error("Error guardando en Firebase:", e);
+    actualizarIndicadorSync("Error al guardar", true);
+    avisarImport("No se pudieron sincronizar los cambios en la nube. Revisa la conexión.", "error");
   }
 }
 
 function guardarEstadoRemoto(datos) {
   if (!sesion) return;
   const curso = document.getElementById("fb-curso").value;
+  if (!curso) return;
   const copia = JSON.parse(JSON.stringify(datos));
+  const ahora = Date.now();
+  copia.updatedAt = ahora;
+  copia.updatedBy = DEVICE_ID;
+  ultimoTimestampRemoto = ahora;
   pendienteGuardado = { curso, copia };
+  actualizarIndicadorSync("Pendiente…", false);
   clearTimeout(timerGuardado);
   timerGuardado = setTimeout(async () => {
     const tarea = pendienteGuardado;
@@ -2535,6 +2638,8 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
 });
 
 document.getElementById("btn-cerrar-sesion").addEventListener("click", () => {
+  flushGuardadoRemoto();
+  detenerSuscripcionEstado();
   sesion = null;
   sessionStorage.removeItem(SESION_KEY);
   actualizarUISesion();
